@@ -394,7 +394,7 @@ def execute_tool_call(db: Session, actor: User, tool_call: ToolCall) -> ToolExec
 def list_products_for_restock_candidates(db: Session, limit: int = 50, part_ids: set[int] | None = None) -> list[dict[str, Any]]:
     stmt = (
         select(Part.id, Part.sku, Part.name, Part.quantity_on_hand, Part.min_quantity)
-        .where(Part.is_active.is_(True), Part.quantity_on_hand <= Part.min_quantity)
+        .where(Part.is_active.is_(True), (Part.stock_balance_confirmed.is_(True) & Part.reorder_level_confirmed.is_(True) & (Part.quantity_on_hand <= Part.min_quantity)))
         .order_by((Part.min_quantity - Part.quantity_on_hand).desc(), Part.name.asc())
         .limit(limit)
     )

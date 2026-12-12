@@ -20,6 +20,8 @@ import "@mantine/notifications/styles.css";
 import "./tailwind.css";
 import "./styles.css";
 import "./responsive.css";
+import "./workspace.css";
+import "./vendor/frappe/desk-spacing.css";
 
 function AppRoot() {
   const { isDarkMode } = useThemeMode();
@@ -36,9 +38,9 @@ function AppRoot() {
                 token: {
                   colorPrimary: "#4cc3ff",
                   colorInfo: "#4cc3ff",
-                  colorSuccess: "#6ee7b7",
-                  colorWarning: "#f1cc6b",
-                  colorError: "#ff6b6b",
+                  colorSuccess: isDarkMode ? "#6ee7b7" : "#15804f",
+                  colorWarning: isDarkMode ? "#f1cc6b" : "#b86e00",
+                  colorError: isDarkMode ? "#ff8087" : "#c03646",
                   colorText: isDarkMode ? "#e6f3ff" : "#1f2d3d",
                   colorTextSecondary: isDarkMode ? "#9bb2cf" : "#4f6175",
                   colorBgLayout: isDarkMode ? "#05070f" : "#f1f6ff",
@@ -78,7 +80,11 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch(() => {
+    navigator.serviceWorker.register("/sw.js").then(registration => {
+      // Without a controller this is the first visit, so there is nothing to update from.
+      const ready = () => { if (registration.waiting && navigator.serviceWorker.controller) window.dispatchEvent(new CustomEvent("wp-update-ready", { detail: registration.waiting })); };
+      ready(); registration.addEventListener("updatefound", () => registration.installing?.addEventListener("statechange", ready));
+    }).catch(() => {
       // PWA registration is optional in development/runtime environments.
     });
   });

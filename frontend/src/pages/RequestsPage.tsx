@@ -1589,7 +1589,7 @@ export default function RequestsPage() {
         open={quickCreateOpen}
         onClose={() => setQuickCreateOpen(false)}
         width={420}
-        destroyOnClose
+        destroyOnHidden
         className="motion-drawer"
       >
         <Form layout="vertical" onFinish={submitQuickCreateRequest}>

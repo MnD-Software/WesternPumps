@@ -4,6 +4,13 @@ This folder documents product scope, architecture, and developer workflows for W
 
 ## Index
 
+- `docs/company-data-release.md` - source-backed company review, stock planning, saved views and user provisioning
+
+- `docs/design-review-2026-12-12.md` - original design restoration, departmental route checks and list improvements
+
+- `docs/department-applications.md` - standalone CRM, ERP, HR and Field applications, role destinations and access boundaries
+- `docs/enterprise-workspace-release.md` - ERPNext/Frappe-inspired workspace, PWA install, enterprise additions and release boundaries
+- `docs/crm-erp-phase2.md` - CRM/ERP workflows, setup, PDF alignment and remaining acceptance work
 - `docs/overview.md` - product overview and scope
 - `docs/architecture.md` - high-level architecture and key flows
 - `docs/auth.md` - authentication, roles, and permissions

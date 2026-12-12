@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 
 from app.audit import log_audit
 from app.config import settings
+from app.erp_stock import adjust_location_stock
 from app.models import Location
 from app.models import IssuedBatchItem, ItemInstance, ItemStatus, Job, PartLocationStock, StockRequest, StockRequestStatus, StockTransaction, StockTransactionType, User
 from app.notifications import dispatch_alert
@@ -65,6 +66,8 @@ class StockService:
             if supplier_id is None:
                 raise ServiceError("supplier_id is required for IN transactions", 400)
         elif transaction_type == StockTransactionType.OUT.value:
+            if not part.stock_balance_confirmed:
+                raise ServiceError("Confirm the opening stock balance before issuing this item", 409)
             if delta > 0:
                 delta = -delta
             if part.tracking_type == "INDIVIDUAL" and item_instance_id is None:
@@ -78,6 +81,8 @@ class StockService:
         new_qoh = previous_qoh + delta
         if new_qoh < 0:
             raise ServiceError("Insufficient stock for this transaction", 400)
+        if delta < 0 and new_qoh < int(part.allocated_quantity or 0):
+            raise ServiceError("Stock is reserved; release the applicable reservation before withdrawal", 409)
 
         auto_created_instances: list[ItemInstance] = []
         if (
@@ -563,6 +568,7 @@ class StockService:
         if condition == "GOOD":
             instance.status = ItemStatus.AVAILABLE
             part.quantity_on_hand += 1
+            adjust_location_stock(self.repo.db, part, 1, instance.location_id)
             tx = StockTransaction(
                 part_id=part.id,
                 created_by_user_id=current_user.id,
@@ -657,6 +663,7 @@ class StockService:
 
         if condition == "GOOD":
             part.quantity_on_hand += quantity
+            adjust_location_stock(self.repo.db, part, quantity)
             tx = StockTransaction(
                 part_id=part.id,
                 created_by_user_id=current_user.id,

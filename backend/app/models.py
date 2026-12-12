@@ -4,7 +4,7 @@ from datetime import date, datetime, time
 from enum import Enum
 from typing import Optional
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, LargeBinary, Numeric, String, Text, Time, func
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, LargeBinary, Numeric, String, Text, Time, func, true
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -194,6 +194,9 @@ class Part(Base, TimestampMixin):
     image_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     unit_price: Mapped[Optional[float]] = mapped_column(Numeric(10, 2), nullable=True)
     quantity_on_hand: Mapped[int] = mapped_column(Integer, default=0)
+    stock_balance_confirmed: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    reorder_level_confirmed: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    inventory_source: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     allocated_quantity: Mapped[int] = mapped_column(Integer, default=0)
     min_quantity: Mapped[int] = mapped_column(Integer, default=0)
     safety_stock: Mapped[int] = mapped_column(Integer, default=0)

@@ -53,7 +53,7 @@ type ItemRequestSummary = {
 };
 
 function isLowStock(item: Item): boolean {
-  return item.quantity_on_hand <= item.min_quantity;
+  return item.stock_balance_confirmed !== false && item.reorder_level_confirmed !== false && item.quantity_on_hand <= item.min_quantity;
 }
 
 function requestStatusColor(status: string): string {
@@ -439,8 +439,8 @@ export default function InventoryPage() {
     setDescription(item.description ?? "");
     setImageUrl(item.image_url ?? "");
     setUnitPrice(item.unit_price == null ? "" : String(item.unit_price));
-    setQuantityOnHand(String(item.quantity_on_hand));
-    setMinQuantity(String(item.min_quantity));
+    setQuantityOnHand(item.stock_balance_confirmed === false ? "" : String(item.quantity_on_hand));
+    setMinQuantity(item.reorder_level_confirmed === false ? "" : String(item.min_quantity));
     setTrackingType((item.tracking_type as "BATCH" | "INDIVIDUAL") ?? "BATCH");
     setUnitOfMeasure(item.unit_of_measure ?? "");
     setCategoryId(item.category_id ?? "");
@@ -651,12 +651,12 @@ export default function InventoryPage() {
         key: "quantity_on_hand",
         render: (_: unknown, item: Item) => (
           <Space size="small">
-            <span>{item.quantity_on_hand}</span>
+            <span>{item.stock_balance_confirmed === false ? "Unconfirmed" : item.quantity_on_hand}</span>
             {isLowStock(item) ? <Tag color="red">Low</Tag> : null}
           </Space>
         )
       },
-      { title: label("Min", "min_quantity"), dataIndex: "min_quantity", key: "min_quantity" },
+      { title: label("Min", "min_quantity"), key: "min_quantity", render: (_: unknown, item: Item) => item.reorder_level_confirmed === false ? "Unconfirmed" : item.min_quantity },
       canViewItemRequesters
         ? {
             title: "Requested by",
@@ -795,11 +795,11 @@ export default function InventoryPage() {
           <div className="mobile-item-card-grid">
             <div>
               <div className="mobile-metric-label">On Hand</div>
-              <div className="mobile-metric-value">{item.quantity_on_hand}</div>
+              <div className="mobile-metric-value">{item.stock_balance_confirmed === false ? "Unconfirmed" : item.quantity_on_hand}</div>
             </div>
             <div>
               <div className="mobile-metric-label">Min</div>
-              <div className="mobile-metric-value">{item.min_quantity}</div>
+              <div className="mobile-metric-value">{item.reorder_level_confirmed === false ? "Unconfirmed" : item.min_quantity}</div>
             </div>
             <div>
               <div className="mobile-metric-label">Tracking</div>
@@ -841,8 +841,8 @@ export default function InventoryPage() {
     () => [
       { title: "SKU", dataIndex: "sku", key: "sku" },
       { title: "Item", dataIndex: "name", key: "name" },
-      { title: "On hand", dataIndex: "quantity_on_hand", key: "quantity_on_hand" },
-      { title: "Min", dataIndex: "min_quantity", key: "min_quantity" },
+      { title: "On hand", dataIndex: "quantity_on_hand", key: "quantity_on_hand", render: (value: number, item: Item) => item.stock_balance_confirmed === false ? "Unconfirmed" : value },
+      { title: "Min", dataIndex: "min_quantity", key: "min_quantity", render: (value: number, item: Item) => item.reorder_level_confirmed === false ? "Unconfirmed" : value },
       {
         title: "Reorder qty",
         key: "reorder_qty",
@@ -1576,7 +1576,7 @@ export default function InventoryPage() {
         failed: summary.failed,
       });
       setImportSkipped(summary.skipped);
-      setImportErrors(summary.errors || []);
+      setImportErrors([...(summary.errors || []), ...((summary as { warnings?: string[] }).warnings || [])]);
       if (summary.created > 0 || summary.updated > 0) {
         message.success(`Imported ${summary.created} new and updated ${summary.updated} item(s) from Excel`);
         await refresh();
@@ -2510,7 +2510,7 @@ export default function InventoryPage() {
         open={quickCreateOpen}
         onClose={() => setQuickCreateOpen(false)}
         width={420}
-        destroyOnClose
+        destroyOnHidden
         className="motion-drawer"
       >
         <Form layout="vertical" onFinish={handleQuickCreateItem}>

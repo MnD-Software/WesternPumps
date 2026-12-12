@@ -119,14 +119,16 @@ def test_inventory_import_and_low_stock_listing() -> None:
         relay = next(item for item in items if item["name"] == "Motor relay")
         assert relay["image_url"] is None
         assert relay["quantity_on_hand"] == 0
-        assert relay["min_quantity"] == 1
+        assert relay["min_quantity"] == 0
+        assert relay["stock_balance_confirmed"] is False
+        assert relay["reorder_level_confirmed"] is False
 
         low_resp = client.get("/api/stock/low", params={"limit": 100})
         assert low_resp.status_code == 200, low_resp.text
         low_names = {item["name"] for item in low_resp.json()}
-        assert '1" ZVA nozzle' in low_names
-        assert "Diaphram Valve" in low_names
-        assert "Motor relay" in low_names
+        assert '1" ZVA nozzle' not in low_names
+        assert "Diaphram Valve" not in low_names
+        assert "Motor relay" not in low_names
 
 
 def test_technician_import_password_flag_and_uploads() -> None:
@@ -144,7 +146,7 @@ def test_technician_import_password_flag_and_uploads() -> None:
 
         users_resp = client.get("/users")
         assert users_resp.status_code == 200, users_resp.text
-        imported_user = next(user for user in users_resp.json() if user["email"] == "victormacharia@gmail.com")
+        imported_user = next(user for user in users_resp.json() if user["email"] == "victormacharia@pending.example.com")
         assert imported_user["must_change_password"] is True
         assert imported_user["zone_count"] == 1
 

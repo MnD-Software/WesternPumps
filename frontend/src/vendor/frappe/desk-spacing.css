@@ -1,0 +1,10 @@
+/* Adapted from Frappe Framework common/css_variables.scss (MIT).
+ * Copyright (c) 2016-2021 Frappe Technologies Pvt. Ltd.
+ * Source: https://github.com/frappe/frappe/blob/develop/frappe/public/scss/common/css_variables.scss
+ * Licence: ./LICENSE.txt. Touch control sizes are supplied by Western Pumps. */
+:root {
+  --padding-xs: 5px; --padding-sm: 7px; --padding-md: 15px;
+  --padding-lg: 20px; --padding-xl: 30px; --padding-2xl: 40px;
+  --margin-xs: 5px; --margin-sm: 10px; --margin-md: 15px;
+  --margin-lg: 20px; --margin-xl: 30px; --margin-2xl: 40px;
+}

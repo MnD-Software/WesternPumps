@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Generator
+from functools import lru_cache
 
 from sqlalchemy import create_engine
 from sqlalchemy import event
@@ -71,8 +72,15 @@ SessionLocal = sessionmaker(bind=engine, autocommit=False, autoflush=False)
 def _tenant_models():
     # Local import avoids circular import while keeping declarative metadata in app.models.
     from app import models as m
+    from app import erp_models as erp, erp_advanced_models, erp_operations_models as ops
+    _ = erp_advanced_models  # registers the rest of the Scope tables
 
     return (
+        erp.Scope,  # every regional CRM/ERP table inherits this
+        erp.ErpSettings,
+        ops.ApprovalRule,
+        ops.NotificationRead,
+        ops.DocumentBlob,
         m.User,
         m.Customer,
         m.Job,
@@ -108,16 +116,21 @@ def _tenant_models():
     )
 
 
+@lru_cache(maxsize=256)
+def _tenant_criteria(tenant_id: int):
+    # Building these for every query cost more than running the query.
+    return tuple(
+        with_loader_criteria(model, lambda cls: cls.tenant_id == tenant_id, include_aliases=True)
+        for model in _tenant_models()
+    )
+
+
 @event.listens_for(Session, "do_orm_execute")
 def _tenant_scope_orm_statements(execute_state):
     tenant_id = execute_state.session.info.get("tenant_id")
     if tenant_id is None or not execute_state.is_select:
         return
-    options = [
-        with_loader_criteria(model, lambda cls: cls.tenant_id == tenant_id, include_aliases=True)
-        for model in _tenant_models()
-    ]
-    execute_state.statement = execute_state.statement.options(*options)
+    execute_state.statement = execute_state.statement.options(*_tenant_criteria(int(tenant_id)))
 
 
 @event.listens_for(Session, "before_flush")
@@ -161,6 +174,11 @@ def ensure_schema(engine: Engine) -> None:
                 """
             )
         )
+
+    from app.erp_schema import protect_audit_trail, upgrade_erp_schema
+
+    with engine.begin() as conn:
+        upgrade_erp_schema(conn)
 
     if not inspector.has_table("parts"):
         return
@@ -331,6 +349,11 @@ def ensure_schema(engine: Engine) -> None:
     existing_columns = {c["name"] for c in inspector.get_columns("parts")}
 
     with engine.begin() as conn:
+        for flag in ("stock_balance_confirmed", "reorder_level_confirmed"):
+            if flag not in existing_columns:
+                conn.execute(text(f"ALTER TABLE parts ADD COLUMN {flag} BOOLEAN NOT NULL DEFAULT {bool_true}"))
+        if "inventory_source" not in existing_columns:
+            conn.execute(text("ALTER TABLE parts ADD COLUMN inventory_source TEXT NULL"))
         if "is_active" not in existing_columns:
             conn.execute(text(f"ALTER TABLE parts ADD COLUMN is_active BOOLEAN NOT NULL DEFAULT {bool_true}"))
         if "min_quantity" not in existing_columns:
@@ -500,6 +523,8 @@ def ensure_schema(engine: Engine) -> None:
         if not has_audit_entry_hash_index:
             with engine.begin() as conn:
                 conn.execute(text("CREATE INDEX ix_audit_logs_entry_hash ON audit_logs (entry_hash)"))
+        with engine.begin() as conn:
+            protect_audit_trail(conn)
 
 
 def get_db() -> Generator[Session, None, None]:

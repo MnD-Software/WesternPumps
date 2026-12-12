@@ -1,5 +1,15 @@
 # Changelog
 
+## Company-aligned workspaces and planning - 12 December 2026
+
+- Restore the original theme across independent CRM, ERP, HR, Executive and Field applications.
+- Add complete commercial, procurement, HR, safety, project and service workflows linked to the existing stock ledger.
+- Import company inventory and technician zoning privately with source references, explicit unknown values and confirmed client-code mapping.
+- Add replenishment planning, company-data readiness and per-account saved list views.
+- Keep imported technician identifiers inactive pending approved logins; remove shared import passwords and default admin creation from the batch importer.
+- Add additive inventory-quality migration, responsive PWA shell and an updated user guide.
+
+
 ## 2026-02-18
 
 - Hardened inventory/request controls and closed remaining FR gaps.
@@ -32,3 +42,16 @@
   - Added tenant isolation primitives (tenant model, tenant-scoped session criteria, `X-Tenant-ID` guardrails).
   - Extended ERP/accounting integration contracts and webhook test routes.
   - Added backend pytest smoke tests and certification automation script.
+
+## 2026-12-12
+
+- Completed and reviewed the CRM / ERP / HR workspaces (uncommitted Codex work):
+  - Department applications (`/executive`, `/crm`, `/erp`, `/hr`, `/field`) with role-based home pages, grouped navigation, global search and per-workspace dashboards (cards, charts with a table view, attention markers).
+  - ERP records for quotations, amendments, contracts, projects, milestones, invoices, receipts, credit notes, supplier bills, purchasing, spares policies, dispatches, assets and service plans; HR records for employees, leave, certifications and requests.
+  - Approval workflow (batched decisions), alert feed (inactive staff excluded from certification alerts), document storage, PDF labels/documents and financial closure.
+  - Append-only protection for posted records (audit log, receipts, credit notes, closures, approval decisions).
+  - Tenant-criteria caching in `db.py`; schema built by `ensure_schema()` plus Alembic revisions `0005`–`0007`.
+- Frontend clean-up: AntD 5.29 `destroyOnHidden` everywhere, compact number formatting, single-column dashboard layout when a workspace has no charts.
+- Removed unused `GET /api/erp/lookups` endpoint and `ViewInput` schema.
+- Added local preview tooling (`scripts/preview_workspace.py`, `scripts/preview_data.py`) that builds against a throwaway local database and refuses a build pointing at the live API.
+- Known gaps: posted or approved records cannot yet be corrected, cancelled or reversed; not yet tested against Postgres or MySQL; user guide and browser verification scripts still describe the previous interface.

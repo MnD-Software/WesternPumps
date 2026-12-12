@@ -1,0 +1,27 @@
+/* Shared semantic colours only. The original Western Pumps theme in styles.css
+ * owns fonts, surfaces, controls and chrome across every application. */
+:root {
+  --app-bg: var(--body-bg);
+  --wk-good: #82dcb2; --wk-good-bg: #17352a; --wk-good-line: #2b5c48;
+  --wk-warn: #f0c777; --wk-warn-bg: #3a2e18; --wk-warn-line: #65502a;
+  --wk-bad: #ffa3aa; --wk-bad-bg: #41232a; --wk-bad-line: #713b45;
+  --wk-info: #96c4f3; --wk-info-bg: #1d3450; --wk-info-line: #33557c;
+  --wk-plain: #b7c6d9; --wk-plain-bg: #2a3646; --wk-plain-line: #43536a;
+  --wk-series-1: #338ced; --wk-series-2: #e76624; --wk-series-3: #00a888;
+  --wk-grid: #2a3546; --wk-axis: #51637a; --wk-hover: #96c4f314;
+}
+:root[data-theme="light"] {
+  --wk-good: #0d6641; --wk-good-bg: #e5f5ed; --wk-good-line: #b9e0cc;
+  --wk-warn: #845000; --wk-warn-bg: #fdf3e0; --wk-warn-line: #efd6a2;
+  --wk-bad: #a82735; --wk-bad-bg: #fdeeef; --wk-bad-line: #f1c4c9;
+  --wk-info: #1f5a96; --wk-info-bg: #e9f1fb; --wk-info-line: #c4daf0;
+  --wk-plain: #526174; --wk-plain-bg: #eef1f5; --wk-plain-line: #d9e0e8;
+  --wk-series-1: #257de0; --wk-series-2: #f47230; --wk-series-3: #00b894;
+  --wk-grid: #e9edf2; --wk-axis: #bac4d0; --wk-hover: #1f5a960f;
+}
+/* Preserve distinct destructive and disabled states in the original theme. */
+:root[data-theme] .ant-btn-primary.ant-btn-dangerous { background: #b3303f !important; color: #fff !important; }
+:root[data-theme] .ant-btn:disabled, :root[data-theme] .ant-btn.ant-btn-disabled { background: var(--wk-plain-bg) !important; border-color: var(--wk-plain-line) !important; color: var(--text-3) !important; box-shadow: none !important; }
+:root[data-theme] .ant-input-affix-wrapper > input.ant-input { min-height: 0 !important; padding: 0; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+@media (max-width: 767px) { .ant-modal { max-width: calc(100vw - 20px) !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

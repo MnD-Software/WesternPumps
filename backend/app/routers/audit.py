@@ -10,10 +10,10 @@ from sqlalchemy import select, func, and_
 from sqlalchemy.orm import Session
 
 from app.db import get_db
-from app.deps import get_current_user
+from app.deps import get_current_user, require_roles
 from app.models import AuditLog, User
 
-router = APIRouter(prefix="/api/audit", tags=["Audit"])
+router = APIRouter(prefix="/api/audit", tags=["Audit"], dependencies=[Depends(require_roles("audit_reviewer", "managing_director"))])
 
 
 class AuditLogResponse(BaseModel):
@@ -109,6 +109,9 @@ def verify_audit_hash_chain(
     import hashlib
 
     logs = db.query(AuditLog).order_by(AuditLog.id.asc()).all()
+    # Rows written before hashing was introduced cannot be checked.
+    first_hashed = next((index for index, log in enumerate(logs) if log.entry_hash), len(logs))
+    logs = logs[first_hashed:]
 
     if not logs:
         return HashVerificationResponse(
@@ -121,8 +124,16 @@ def verify_audit_hash_chain(
 
     verified = 0
     first_invalid = None
+    # Entries may chain to another tenant's entry, so compare against every stored hash.
+    known_hashes = set(db.execute(select(AuditLog.__table__.c.entry_hash)).scalars())
 
     for log in logs:
+        if log.entry_hash is None:
+            first_invalid = f"Entry {log.id} has no hash"
+            break
+        if log.prev_hash and log.prev_hash not in known_hashes:
+            first_invalid = f"Entry {log.id} follows an entry that is no longer stored"
+            break
         # Build the basis for this entry
         basis = "|".join(
             [

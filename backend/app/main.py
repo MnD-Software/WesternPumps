@@ -14,6 +14,7 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
+from fastapi.encoders import jsonable_encoder
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.requests import Request
 from fastapi.responses import JSONResponse, PlainTextResponse
@@ -26,6 +27,10 @@ from app.config import settings
 from app.db import Base, SessionLocal, database_url, engine, ensure_schema
 from app.deps import require_roles
 from app.models import User
+from app import erp_models, erp_events  # register additive ERP tables and stock depletion hooks
+from app.routers import erp
+from app.routers import erp_advanced
+from app.routers import erp_operations
 from app.security import get_password_hash
 from app.routers import admin_settings, ai_assistant, assistant, auth, audit, categories, customers, deliveries, imports, integrations, inventory_science, jobs, locations, operations, parts, platform_ops, realtime, reports, reports_v2, requests, stock, suppliers, users, workflow
 
@@ -166,6 +171,8 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
             response.headers["Permissions-Policy"] = settings.permissions_policy
             response.headers["Content-Security-Policy"] = settings.content_security_policy
+            if request.url.path.startswith("/api/erp/"):
+                response.headers["Cache-Control"] = "no-store"
             if request.url.scheme == "https":
                 response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         return response
@@ -312,7 +319,7 @@ def create_app() -> FastAPI:
         )
         return JSONResponse(
             status_code=422,
-            content={"detail": exc.errors(), "request_id": getattr(request.state, "request_id", "")},
+            content={"detail": jsonable_encoder(exc.errors(), custom_encoder={ValueError: str}), "request_id": getattr(request.state, "request_id", "")},
         )
 
     @app.exception_handler(HTTPException)
@@ -410,6 +417,9 @@ def create_app() -> FastAPI:
     app.include_router(integrations.router)
     app.include_router(platform_ops.router)
     app.include_router(operations.router)
+    app.include_router(erp.router)
+    app.include_router(erp_advanced.router)
+    app.include_router(erp_operations.router)
     app.include_router(inventory_science.router)
     app.include_router(ai_assistant.router)
     app.include_router(audit.router)

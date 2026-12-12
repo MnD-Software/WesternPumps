@@ -61,6 +61,7 @@ def _sanitize_item_for_technician(item: Part) -> ItemRead:
     payload = ItemRead.model_validate(item, from_attributes=True).model_dump()
     payload["quantity_on_hand"] = 0
     payload["min_quantity"] = 0
+    payload["inventory_source"] = None
     payload["unit_price"] = None
     return ItemRead.model_validate(payload)
 
@@ -122,6 +123,7 @@ def list_parts(
             payload = PartRead.model_validate(p, from_attributes=True).model_dump()
             payload["quantity_on_hand"] = 0
             payload["min_quantity"] = 0
+            payload["inventory_source"] = None
             payload["unit_price"] = None
             sanitized.append(PartRead.model_validate(payload))
         return sanitized
@@ -179,6 +181,7 @@ def get_part(part_id: int, db: Session = Depends(get_db), current_user: User = D
         payload = PartRead.model_validate(part, from_attributes=True).model_dump()
         payload["quantity_on_hand"] = 0
         payload["min_quantity"] = 0
+        payload["inventory_source"] = None
         payload["unit_price"] = None
         return PartRead.model_validate(payload)
     return PartRead.model_validate(part, from_attributes=True)
@@ -203,6 +206,8 @@ def update_part(part_id: int, payload: PartUpdate, db: Session = Depends(get_db)
     if "barcode_value" in changes and changes["barcode_value"] is not None:
         changes["barcode_value"] = changes["barcode_value"].strip().upper() or None
 
+    if "quantity_on_hand" in changes: part.stock_balance_confirmed = True
+    if "min_quantity" in changes: part.reorder_level_confirmed = True
     for k, v in changes.items():
         setattr(part, k, v)
     log_audit(db, current_user, "update", "part", entity_id=part_id, detail=changes)
@@ -263,11 +268,11 @@ def list_items(
     if stock_state:
         state = stock_state.strip().lower()
         if state == "low":
-            where = Part.quantity_on_hand <= Part.min_quantity
+            where = (Part.stock_balance_confirmed.is_(True) & Part.reorder_level_confirmed.is_(True) & (Part.quantity_on_hand <= Part.min_quantity))
         elif state == "in":
             where = Part.quantity_on_hand > 0
         elif state == "out":
-            where = Part.quantity_on_hand <= 0
+            where = (Part.stock_balance_confirmed.is_(True) & (Part.quantity_on_hand <= 0))
         else:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid stock_state. Use low, in, or out.")
         stmt = stmt.where(where)
@@ -391,6 +396,8 @@ def update_item(item_id: int, payload: ItemUpdate, db: Session = Depends(get_db)
     if "barcode_value" in changes and changes["barcode_value"] is not None:
         changes["barcode_value"] = changes["barcode_value"].strip().upper() or None
 
+    if "quantity_on_hand" in changes: item.stock_balance_confirmed = True
+    if "min_quantity" in changes: item.reorder_level_confirmed = True
     for k, v in changes.items():
         setattr(item, k, v)
     log_audit(db, current_user, "update", "item", entity_id=item_id, detail=changes)
@@ -1007,7 +1014,7 @@ def list_low_stock(
         limit = min(max(effective.low_stock_default_limit, 1), 500)
     q_value = q.strip() if q else None
 
-    stmt = select(Part).where(Part.quantity_on_hand <= Part.min_quantity, Part.is_active.is_(True))
+    stmt = select(Part).where((Part.stock_balance_confirmed.is_(True) & Part.reorder_level_confirmed.is_(True) & (Part.quantity_on_hand <= Part.min_quantity)), Part.is_active.is_(True))
     if q_value:
         like = f"%{q_value}%"
         stmt = stmt.where(or_(Part.sku.like(like), Part.name.like(like)))

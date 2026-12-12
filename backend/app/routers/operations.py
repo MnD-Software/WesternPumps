@@ -7,6 +7,7 @@ from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.audit import log_audit
+from app.erp_models import ErpSettings, Requisition, SparesPolicy
 from app.db import get_db
 from app.deps import get_current_user, require_roles
 from app.notifications import send_direct_email
@@ -142,6 +143,10 @@ def update_purchase_order_status(po_id: int, payload: PurchaseOrderStatusUpdate,
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Purchase order not found")
 
     next_status = PurchaseOrderStatus(payload.status)
+    if db.scalar(select(Requisition.id).where(Requisition.purchase_order_id == po.id)):
+        raise HTTPException(status_code=409, detail="Use the CRM & ERP requisition approval workflow for this purchase order")
+    if next_status == PurchaseOrderStatus.APPROVED and current_user.role == "store_manager":
+        raise HTTPException(status_code=403, detail="Stores cannot approve purchase orders; Finance or a manager must approve")
     if next_status == PurchaseOrderStatus.APPROVED:
         po.approved_by_user_id = current_user.id
         po.approved_at = datetime.now(UTC)
@@ -240,6 +245,10 @@ def receive_purchase_order(po_id: int, payload: GoodsReceiptCreate, db: Session 
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Purchase order not found")
     if po.status in {PurchaseOrderStatus.CLOSED, PurchaseOrderStatus.CANCELED}:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Purchase order is closed")
+    erp_req = db.scalar(select(Requisition).where(Requisition.purchase_order_id == po.id))
+    erp_config = db.get(ErpSettings, po.tenant_id) if erp_req else None
+    if erp_req and erp_req.status != "Approved":
+        raise HTTPException(status_code=409, detail="ERP purchase order requires completed independent approval")
 
     notes = payload.notes.strip()
     if not notes:
@@ -256,6 +265,8 @@ def receive_purchase_order(po_id: int, payload: GoodsReceiptCreate, db: Session 
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Invalid purchase_order_line_id {line.purchase_order_line_id}")
         if line.accepted_quantity + line.rejected_quantity != line.received_quantity:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="accepted_quantity + rejected_quantity must equal received_quantity")
+        if erp_req and po_line.received_quantity + line.accepted_quantity > po_line.ordered_quantity:
+            raise HTTPException(status_code=409, detail="Receipt exceeds the ERP purchase order's remaining quantity")
         if line.received_quantity > 0 and line.accepted_quantity != line.received_quantity and not (line.variance_reason or "").strip():
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="variance_reason is required when accepted differs from received")
 
@@ -280,8 +291,9 @@ def receive_purchase_order(po_id: int, payload: GoodsReceiptCreate, db: Session 
             part.quantity_on_hand = int(part.quantity_on_hand or 0) + int(line.accepted_quantity)
             po_line.received_quantity = int(po_line.received_quantity or 0) + int(line.accepted_quantity)
             db.add(StockTransaction(part_id=part.id, created_by_user_id=current_user.id, supplier_id=po.supplier_id, transaction_type=StockTransactionType.IN, quantity_delta=int(line.accepted_quantity), movement_type="PO_RECEIPT", grn_number=receipt.grn_number, notes=f"PO#{po.id} line#{po_line.id}: {notes}"))
-            if part.location_id is not None:
-                loc_row = _get_or_create_location_stock(db, part_id=part.id, location_id=part.location_id)
+            receipt_location = erp_config.warehouse_id if erp_config else part.location_id
+            if receipt_location is not None:
+                loc_row = _get_or_create_location_stock(db, part_id=part.id, location_id=receipt_location)
                 loc_row.quantity_on_hand = int(loc_row.quantity_on_hand or 0) + int(line.accepted_quantity)
 
     total_ordered = sum(int(line.ordered_quantity or 0) for line in po.lines)
@@ -389,6 +401,11 @@ def complete_transfer(transfer_id: int, db: Session = Depends(get_db), current_u
     transfer = db.scalar(_transfer_query().where(StockTransfer.id == transfer_id))
     if transfer is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Transfer not found")
+    erp_config = db.get(ErpSettings, int(db.info.get("tenant_id", current_user.tenant_id)))
+    if erp_config and transfer.from_location_id == erp_config.warehouse_id and db.scalar(
+        select(SparesPolicy.id).where(SparesPolicy.location_id == transfer.to_location_id).limit(1)
+    ):
+        raise HTTPException(status_code=409, detail="Juja regional replenishment must be released through an HSSEQ-cleared ERP gate pass")
     if transfer.status not in {TransferStatus.APPROVED, TransferStatus.IN_TRANSIT}:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Transfer is not approved")
 
@@ -568,8 +585,8 @@ def replenishment_suggestions(db: Session = Depends(get_db), lookback_days: int 
 @router.get("/kpi/summary", response_model=KpiSummary, dependencies=[Depends(require_roles("store_manager", "manager", "finance"))])
 def kpi_summary(db: Session = Depends(get_db), lookback_days: int = Query(90, ge=30, le=365)) -> KpiSummary:
     total_items = int(db.scalar(select(func.count()).select_from(Part).where(Part.is_active.is_(True))) or 0)
-    low_stock_items = int(db.scalar(select(func.count()).select_from(Part).where(and_(Part.is_active.is_(True), Part.quantity_on_hand <= Part.min_quantity))) or 0)
-    stockout_items = int(db.scalar(select(func.count()).select_from(Part).where(and_(Part.is_active.is_(True), Part.quantity_on_hand <= 0))) or 0)
+    low_stock_items = int(db.scalar(select(func.count()).select_from(Part).where(and_(Part.is_active.is_(True), (Part.stock_balance_confirmed.is_(True) & Part.reorder_level_confirmed.is_(True) & (Part.quantity_on_hand <= Part.min_quantity))))) or 0)
+    stockout_items = int(db.scalar(select(func.count()).select_from(Part).where(and_(Part.is_active.is_(True), (Part.stock_balance_confirmed.is_(True) & (Part.quantity_on_hand <= 0))))) or 0)
 
     total_requests = int(db.scalar(select(func.count()).select_from(StockRequest)) or 0)
     fulfilled_requests = int(db.scalar(select(func.count()).select_from(StockRequest).where(StockRequest.status.in_(["ISSUED", "CLOSED"]))) or 0)

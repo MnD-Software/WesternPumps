@@ -24,7 +24,13 @@ def log_audit(
             payload = json.dumps(detail, default=str)[:5000]
         except Exception:
             payload = None
-    previous = db.scalar(select(AuditLog).order_by(AuditLog.id.desc()).limit(1))
+    # Two entries written in one transaction must still chain to each other, and
+    # this session does not autoflush, so look at unflushed entries first.
+    pending = [row for row in db.new if isinstance(row, AuditLog)]
+    linked = {row.prev_hash for row in pending}
+    previous = next((row for row in pending if row.entry_hash not in linked), None)
+    if previous is None:
+        previous = db.scalar(select(AuditLog).order_by(AuditLog.id.desc()).limit(1))
     prev_hash = previous.entry_hash if previous else None
 
     basis = "|".join(
@@ -41,6 +47,7 @@ def log_audit(
 
     db.add(
         AuditLog(
+            tenant_id=int(db.info.get("tenant_id", getattr(user, "tenant_id", 1))),
             user_id=user.id if user else None,
             action=action,
             entity_type=entity_type,

@@ -17,6 +17,7 @@ build/
 
 # Node
 node_modules/
+dist-preview/
 dist/
 
 # OS / IDE
@@ -44,6 +45,7 @@ audit_archives/
 # Dev data & runtime artifacts
 backend/devdata/
 backend/logs/
+backend/uploads/
 
 # Temp / scratch files
 tmp_*

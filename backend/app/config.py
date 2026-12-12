@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     database_url: str = "postgresql://westernpumps:westernpumps@localhost:5432/westernpumps"
     jwt_secret: str = "MUST-BE-SET-VIA-ENV"
     jwt_algorithm: str = "HS256"
+    preview_mode: bool = False
+    preview_profile: str = "workflow"
     access_token_expire_minutes: int = 60 * 24
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174"
     auto_create_tables: bool = True
@@ -46,7 +48,7 @@ class Settings(BaseSettings):
     developer_email: str | None = None
     developer_purge_token: str | None = None
     security_headers_enabled: bool = True
-    content_security_policy: str = "default-src 'self'; img-src 'self' data: blob: https: http:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' http: https: ws: wss:"
+    content_security_policy: str = "default-src 'self'; img-src 'self' data: blob: https: http:; frame-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' http: https: ws: wss:"
     permissions_policy: str = "geolocation=(self), camera=(self), microphone=()"
     frontend_base_url: str = "http://localhost:5173"
     enforce_https: bool = False

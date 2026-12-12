@@ -149,8 +149,8 @@ def _build_role_scoped_context(db: Session, current_user: User, mode: str) -> di
             part_scope = and_(part_scope, Part.id == -1)
 
     total_items = db.scalar(select(func.count(Part.id)).where(part_scope)) or 0
-    out_of_stock_count = db.scalar(select(func.count(Part.id)).where(part_scope, Part.quantity_on_hand <= 0)) or 0
-    low_stock_count = db.scalar(select(func.count(Part.id)).where(part_scope, Part.quantity_on_hand <= Part.min_quantity)) or 0
+    out_of_stock_count = db.scalar(select(func.count(Part.id)).where(part_scope, (Part.stock_balance_confirmed.is_(True) & (Part.quantity_on_hand <= 0)))) or 0
+    low_stock_count = db.scalar(select(func.count(Part.id)).where(part_scope, (Part.stock_balance_confirmed.is_(True) & Part.reorder_level_confirmed.is_(True) & (Part.quantity_on_hand <= Part.min_quantity)))) or 0
     inventory_value = 0.0
     if can_view_finance:
         inventory_value = _as_float(
@@ -188,7 +188,7 @@ def _build_role_scoped_context(db: Session, current_user: User, mode: str) -> di
 
     low_stock_stmt = (
         select(Part.id, Part.sku, Part.name, Part.quantity_on_hand, Part.min_quantity)
-        .where(Part.quantity_on_hand <= Part.min_quantity, part_scope)
+        .where((Part.stock_balance_confirmed.is_(True) & Part.reorder_level_confirmed.is_(True) & (Part.quantity_on_hand <= Part.min_quantity)), part_scope)
         .order_by((Part.min_quantity - Part.quantity_on_hand).desc(), Part.name.asc())
         .limit(12)
     )

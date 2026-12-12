@@ -24,7 +24,20 @@ import { useAuth } from "../state/AuthContext";
 import { formatDateTime } from "../utils/datetime";
 import { validatePasswordPolicy } from "../utils/passwordPolicy";
 
+const ERP_REGIONS = ["Mombasa", "Northern Kenya", "Nairobi Kiambu", "Thika Rd", "Central South Rift", "Western", "Eastern"].map(value => ({ value, label: value }));
+
 const ROLE_OPTIONS: Array<{ value: UserRole; label: string }> = [
+  { value: "managing_director", label: "Managing Director" },
+  { value: "contracts", label: "Contracts & CRM (assigned region)" },
+  { value: "regional_manager", label: "Regional Manager" },
+  { value: "procurement", label: "Procurement Officer" },
+  { value: "hr_officer", label: "HR & Compliance Officer" },
+  { value: "hr_manager", label: "HR / Admin Manager" },
+  { value: "hsseq", label: "HSSEQ Officer" },
+  { value: "projects", label: "Projects Manager (assigned region)" },
+  { value: "yard", label: "Security & Yard" },
+  { value: "user_support", label: "Regional IT / User Support" },
+  { value: "audit_reviewer", label: "Security & Audit Reviewer" },
   { value: "technician", label: "Technician" },
   { value: "lead_technician", label: "Lead Technician" },
   { value: "store_manager", label: "Store Manager" },
@@ -47,6 +60,7 @@ export default function UsersPage() {
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
+  const [userRegion, setUserRegion] = useState<string>();
   const [role, setRole] = useState<UserRole>("technician");
   const [mustChangePassword, setMustChangePassword] = useState(true);
   const [creating, setCreating] = useState(false);
@@ -54,6 +68,7 @@ export default function UsersPage() {
   const [editing, setEditing] = useState<User | null>(null);
   const [editPhone, setEditPhone] = useState("");
   const [editName, setEditName] = useState("");
+  const [editRegion, setEditRegion] = useState<string>();
   const [editRole, setEditRole] = useState<UserRole>("technician");
   const [editMustChangePassword, setEditMustChangePassword] = useState(false);
   const [editingSave, setEditingSave] = useState(false);
@@ -113,6 +128,7 @@ export default function UsersPage() {
         password,
         full_name: fullName.trim() ? fullName.trim() : null,
         role,
+        region: userRegion || null,
         must_change_password: mustChangePassword
       });
       setEmail("");
@@ -120,6 +136,7 @@ export default function UsersPage() {
       setPassword("");
       setFullName("");
       setRole("technician");
+      setUserRegion(undefined);
       setMustChangePassword(true);
       message.success("User created");
       await refresh();
@@ -134,6 +151,7 @@ export default function UsersPage() {
     setEditing(user);
     setEditPhone(user.phone ?? "");
     setEditName(user.full_name ?? "");
+    setEditRegion(user.region || undefined);
     setEditRole((user.role as UserRole) ?? "technician");
     setEditMustChangePassword(Boolean(user.must_change_password));
   }
@@ -146,6 +164,7 @@ export default function UsersPage() {
         phone: editPhone.trim() ? editPhone.trim() : null,
         full_name: editName.trim() ? editName.trim() : null,
         role: editRole,
+        region: editRegion || null,
         must_change_password: editMustChangePassword
       });
       message.success("User updated");
@@ -463,6 +482,7 @@ export default function UsersPage() {
             <Form.Item label="Role" required>
               <Select<UserRole> value={role} onChange={(value) => setRole(value)} options={ROLE_OPTIONS} />
             </Form.Item>
+            <Form.Item label="ERP assigned region"><Select allowClear value={userRegion} onChange={setUserRegion} options={ERP_REGIONS} /></Form.Item>
             <Form.Item label="Require password change on first login">
               <Select value={mustChangePassword ? "yes" : "no"} onChange={(value) => setMustChangePassword(value === "yes")}>
                 <Select.Option value="yes">Yes</Select.Option>
@@ -579,6 +599,7 @@ export default function UsersPage() {
           <Form.Item label="Role" required>
             <Select<UserRole> value={editRole} onChange={(value) => setEditRole(value)} options={ROLE_OPTIONS} />
           </Form.Item>
+          <Form.Item label="ERP assigned region"><Select allowClear value={editRegion} onChange={setEditRegion} options={ERP_REGIONS} /></Form.Item>
           <Form.Item label="Require password change on next login">
             <Select value={editMustChangePassword ? "yes" : "no"} onChange={(value) => setEditMustChangePassword(value === "yes")}>
               <Select.Option value="yes">Yes</Select.Option>

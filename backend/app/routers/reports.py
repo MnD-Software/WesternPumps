@@ -127,7 +127,7 @@ def stock_level_report(
         like = f"%{q.strip()}%"
         stmt = stmt.where((Part.sku.like(like)) | (Part.name.like(like)))
     if low_only:
-        stmt = stmt.where(Part.quantity_on_hand <= Part.min_quantity)
+        stmt = stmt.where((Part.stock_balance_confirmed.is_(True) & Part.reorder_level_confirmed.is_(True) & (Part.quantity_on_hand <= Part.min_quantity)))
     if part_id is not None:
         stmt = stmt.where(Part.id == part_id)
     if category_id is not None:

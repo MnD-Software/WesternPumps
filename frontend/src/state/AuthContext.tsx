@@ -3,6 +3,7 @@ import axios from "axios";
 import { login as apiLogin } from "../api/auth";
 import { readMe } from "../api/users";
 import type { User } from "../api/types";
+import { modernQueryClient } from "../modern/queryClient";
 
 const disableAuth = import.meta.env.VITE_DISABLE_AUTH === "true";
 
@@ -22,7 +23,8 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(localStorage.getItem("access_token"));
   const [user, setUser] = useState<User | null>(null);
-  const [loadingUser, setLoadingUser] = useState(false);
+  // True from the first render: a page must not judge access before the account has loaded.
+  const [loadingUser, setLoadingUser] = useState(() => !disableAuth && Boolean(token));
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -35,6 +37,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (disableAuth) return null;
         const data = await apiLogin(email, password);
         localStorage.setItem("access_token", data.access_token);
+        setLoadingUser(true);
         setToken(data.access_token);
         try {
           const me = await readMe();
@@ -59,6 +62,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       logout: () => {
         if (disableAuth) return;
         localStorage.removeItem("access_token");
+        // The next person at this computer must not see the last one's records.
+        modernQueryClient.clear();
         setToken(null);
         setUser(null);
       }
@@ -86,6 +91,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!active) return;
         if (axios.isAxiosError(err) && err.response?.status === 401) {
           localStorage.removeItem("access_token");
+          modernQueryClient.clear();
           setToken(null);
         }
         setUser(null);

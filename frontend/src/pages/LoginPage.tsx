@@ -58,7 +58,7 @@ export default function LoginPage() {
       const me = await login(email.trim(), password);
       sessionStorage.setItem("wp_show_welcome_loader", "1");
       setRedirectLoading(true);
-      navigate(me?.must_change_password ? "/my-settings?force_password_change=1" : "/dashboard");
+      navigate(me?.must_change_password ? "/my-settings?force_password_change=1" : "/");
     } catch (err: any) {
       setError(getApiErrorMessage(err, "Login failed"));
     } finally {

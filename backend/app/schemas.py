@@ -33,6 +33,7 @@ class UserCreate(BaseModel):
     password: str = Field(min_length=10, max_length=72)
     full_name: Optional[str] = None
     role: str = "technician"
+    region: Optional[str] = Field(default=None, max_length=100)
     must_change_password: bool = False
 
 
@@ -46,6 +47,7 @@ class UserUpdate(BaseModel):
     phone: Optional[str] = None
     full_name: Optional[str] = None
     role: Optional[str] = None
+    region: Optional[str] = Field(default=None, max_length=100)
     is_active: Optional[bool] = None
     must_change_password: Optional[bool] = None
 
@@ -280,6 +282,9 @@ class PartUpdate(BaseModel):
 
 
 class PartRead(PartBase):
+    stock_balance_confirmed: bool = True
+    reorder_level_confirmed: bool = True
+    inventory_source: str | None = None
     id: int
     created_at: datetime
     updated_at: datetime

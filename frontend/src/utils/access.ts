@@ -1,4 +1,5 @@
 import type { UserRole } from "../api/types";
+import { applications, isWorkspace, roleHome } from "./workspaces";
 
 export type AppPageKey =
   | "assistant"
@@ -28,12 +29,24 @@ export type AppPageKey =
   | "audit"
   | "inventory_science"
   | "platform"
+  | "executive"
+  | "erp"
+  | "crm"
+  | "hr"
+  | "field"
   | "workflow";
 
+const ERP_ROLES: UserRole[] = ["admin", "manager", "finance", "store_manager", "technician", "lead_technician", "managing_director", "contracts", "regional_manager", "procurement", "hr_officer", "hr_manager", "hsseq", "projects", "yard", "user_support", "audit_reviewer"];
+
 const ACCESS_RULES: Record<AppPageKey, UserRole[]> = {
+  executive: applications.executive.roles as UserRole[],
+  erp: applications.erp.roles as UserRole[],
+  crm: applications.crm.roles as UserRole[],
+  hr: applications.hr.roles as UserRole[],
+  field: applications.field.roles as UserRole[],
   assistant: ["admin", "manager", "store_manager", "approver", "lead_technician", "technician", "finance", "staff"],
   console: ["admin", "manager"],
-  dashboard: ["admin", "manager", "store_manager", "approver", "lead_technician", "technician", "finance", "staff", "rider", "driver"],
+  dashboard: ["admin", "manager", "store_manager", "approver", "lead_technician", "technician", "staff", "rider", "driver"],
   customers: ["admin", "manager", "store_manager", "lead_technician"],
   jobs: ["admin", "manager", "store_manager", "lead_technician", "technician", "staff"],
   deliveries: ["admin", "manager", "store_manager", "lead_technician", "technician", "staff", "rider", "driver"],
@@ -41,7 +54,7 @@ const ACCESS_RULES: Record<AppPageKey, UserRole[]> = {
   operations: ["admin", "manager", "store_manager", "finance"],
   categories: ["admin", "manager", "store_manager"],
   locations: ["admin", "manager", "store_manager"],
-  suppliers: ["admin", "manager", "store_manager"],
+  suppliers: ["admin", "manager", "store_manager", "procurement"],
   requests: ["admin", "manager", "store_manager", "approver", "lead_technician", "technician", "staff"],
   approvals: ["admin", "manager", "approver"],
   // Admin, Manager, Finance: Full reports (supplier performance, inventory analytics, technician usage)
@@ -59,7 +72,7 @@ const ACCESS_RULES: Record<AppPageKey, UserRole[]> = {
   inventory_guide: ["admin", "manager", "store_manager"],
   my_settings: ["admin", "manager", "store_manager", "approver", "lead_technician", "technician", "finance", "staff", "rider", "driver"],
   my_zones: ["admin", "manager", "store_manager", "approver", "lead_technician", "technician", "staff"],
-  audit: ["admin"],
+  audit: ["admin", "audit_reviewer", "managing_director"],
   inventory_science: ["admin", "manager", "store_manager"],
   platform: ["admin", "manager", "finance"],
   workflow: ["admin", "manager"],
@@ -67,6 +80,7 @@ const ACCESS_RULES: Record<AppPageKey, UserRole[]> = {
 
 export function normalizeRole(role: string | null | undefined): UserRole {
   const raw = (role || "technician").toLowerCase();
+  if (ERP_ROLES.includes(raw as UserRole)) return raw as UserRole;
   if (raw === "staff") return "staff";
   if (raw === "lead_technician") return "lead_technician";
   if (raw === "store_manager") return "store_manager";
@@ -80,11 +94,18 @@ export function normalizeRole(role: string | null | undefined): UserRole {
 }
 
 export function canAccessPage(role: string | null | undefined, page: AppPageKey): boolean {
+  if (isWorkspace(page)) return applications[page].roles.includes((role || "").toLowerCase());
+  if (page === "my_settings" && ERP_ROLES.includes(normalizeRole(role))) return true;
   return (ACCESS_RULES[page] as UserRole[]).includes(normalizeRole(role));
 }
 
 export function allowedLandingPages(role: string | null | undefined): string[] {
   const map: Array<{ page: AppPageKey; path: string }> = [
+    { page: "executive", path: "/executive" },
+    { page: "crm", path: "/crm" },
+    { page: "hr", path: "/hr" },
+    { page: "field", path: "/field" },
+    { page: "erp", path: "/erp" },
     { page: "assistant", path: "/assistant" },
     { page: "console", path: "/console" },
     { page: "dashboard", path: "/dashboard" },
@@ -103,5 +124,5 @@ export function allowedLandingPages(role: string | null | undefined): string[] {
     { page: "technician_reports", path: "/technician-reports" },
     { page: "my_zones", path: "/my-zones" },
   ];
-  return map.filter((entry) => canAccessPage(role, entry.page)).map((entry) => entry.path);
+  return [...new Set([roleHome(role), ...map.filter((entry) => canAccessPage(role, entry.page)).map((entry) => entry.path)])];
 }

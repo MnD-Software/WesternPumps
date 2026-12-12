@@ -1,8 +1,9 @@
 import { Suspense, lazy, useEffect, useState } from "react";
 import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { Button, Grid, Layout, Space, Switch, Tooltip, Typography } from "antd";
+import { Button, Grid, Layout, Result, Space, Switch, Tooltip, Typography } from "antd";
 import { BulbOutlined, MenuFoldOutlined, MenuUnfoldOutlined } from "@ant-design/icons";
+import { homeWorkspace, isWorkspace, roleHome } from "./utils/workspaces";
 import type { UserPreferences } from "./api/types";
 import { useAuth } from "./state/AuthContext";
 import { useThemeMode } from "./state/ThemeContext";
@@ -25,6 +26,11 @@ const CustomersPage = lazy(() => import("./pages/CustomersPage"));
 const JobsPage = lazy(() => import("./pages/JobsPage"));
 const DeliveriesPage = lazy(() => import("./pages/DeliveriesPage"));
 const InventoryPage = lazy(() => import("./pages/InventoryPage"));
+const ApplicationsPage = lazy(() => import("./pages/ApplicationsPage"));
+const Workspace = lazy(() => import("./erp/Workspace"));
+const WorkspaceShell = lazy(() => import("./erp/Shell"));
+const SimpleShell = lazy(() => import("./erp/Shell").then((shell) => ({ default: shell.SimpleShell })));
+const WorkspaceGuidePage = lazy(() => import("./pages/WorkspaceGuidePage"));
 const OperationsPage = lazy(() => import("./pages/OperationsPage"));
 const SuppliersPage = lazy(() => import("./pages/SuppliersPage"));
 const UsersPage = lazy(() => import("./pages/UsersPage"));
@@ -125,6 +131,15 @@ function ApproverOnly({ children }: { children: JSX.Element }) {
   return children;
 }
 
+/** Shown when sign-in is valid but the account could not be read, so nobody is sent to the wrong page. */
+function AccountUnavailable() {
+  const { refreshUser, logout } = useAuth();
+  const [trying, setTrying] = useState(false);
+  const retry = () => { setTrying(true); void refreshUser().finally(() => setTrying(false)); };
+  return <Result status="warning" title="Your account could not be loaded" subTitle="Check your connection, then try again."
+    extra={[<Button key="retry" type="primary" loading={trying} onClick={retry}>Try again</Button>, <Button key="out" onClick={logout}>Sign out</Button>]} />;
+}
+
 function AccessOnly({ page, children }: { page: AppPageKey; children: JSX.Element }) {
   const { isAuthenticated, user, loadingUser } = useAuth();
   if (disableAuth) return children;
@@ -136,10 +151,11 @@ function AccessOnly({ page, children }: { page: AppPageKey; children: JSX.Elemen
       </div>
     );
   }
-  if (page !== "my_settings" && user?.must_change_password) {
+  if (!user) return <AccountUnavailable />;
+  if (page !== "my_settings" && user.must_change_password) {
     return <Navigate to="/my-settings?force_password_change=1" replace />;
   }
-  if (!canAccessPage(user?.role, page)) return <Navigate to="/dashboard" replace />;
+  if (!canAccessPage(user.role, page)) return <Navigate to={roleHome(user.role)} replace />;
   return children;
 }
 
@@ -161,12 +177,12 @@ const [drawerOpen, setDrawerOpen] = useState(false);
   const userLabel = preferences?.display_name_override?.trim() || fallbackLabel;
   const showEmailInHeader = preferences?.show_email_in_header ?? true;
   const logoSrc = !logoLoadFailed && brandingLogoUrl ? brandingLogoUrl : logoMark;
-  const role = user?.role ?? "technician";
+  const role = user?.role ?? (disableAuth ? "admin" : "technician");
   const defaultHome = preferences?.default_landing_page && allowedLandingPages(role).includes(preferences.default_landing_page)
     ? preferences.default_landing_page
     : user?.must_change_password
       ? "/my-settings?force_password_change=1"
-      : "/dashboard";
+      : roleHome(role);
 
   useEffect(() => {
     if (isMobileViewport) setCollapsed(true);
@@ -360,7 +376,8 @@ const [drawerOpen, setDrawerOpen] = useState(false);
           variants={pageVariants}
         >
           <Routes location={location}>
-          <Route path="/" element={<Navigate to={defaultHome} replace />} />
+          <Route path="/workspace-guide" element={<Protected><WorkspaceGuidePage /></Protected>} />
+          <Route path="/apps" element={<Protected><ApplicationsPage /></Protected>} />
           <Route path="/" element={<Navigate to={defaultHome} replace />} />
           <Route path="/login" element={disableAuth ? <Navigate to="/dashboard" replace /> : <LoginPage />} />
           <Route path="/verify/:partId" element={<VerifyItemPage />} />
@@ -602,6 +619,14 @@ const [drawerOpen, setDrawerOpen] = useState(false);
   ]
     .filter(Boolean)
     .join(" ");
+
+  const opening = <BrandedLoader title="Western Pumps" subtitle="Opening your workspace..." />;
+  const application = location.pathname.split("/")[1];
+  if (isWorkspace(application)) return <AccessOnly page={application}><Suspense fallback={opening}><Workspace workspace={application} /></Suspense></AccessOnly>;
+  // Department roles keep their own menu around the shared inventory and profile pages.
+  const home = showShell && user && !user.must_change_password ? homeWorkspace(role) : undefined;
+  if (home && !["/apps", "/login"].includes(location.pathname)) return <Suspense fallback={opening}><WorkspaceShell workspace={home}>{routesNode}</WorkspaceShell></Suspense>;
+  if (showShell && (location.pathname === "/apps" || (["/my-settings", "/workspace-guide"].includes(location.pathname) && roleHome(role) === "/apps"))) return <Suspense fallback={opening}><SimpleShell>{routesNode}</SimpleShell></Suspense>;
 
   return (
     <div className={appShellClassName}>

@@ -7,6 +7,7 @@ export type CreateUserPayload = {
   password: string;
   full_name?: string | null;
   role?: UserRole;
+  region?: string | null;
   must_change_password?: boolean;
 };
 
@@ -28,7 +29,7 @@ export async function createUser(payload: CreateUserPayload): Promise<User> {
 
 export async function updateUser(
   userId: number,
-  payload: { phone?: string | null; full_name?: string | null; role?: UserRole; is_active?: boolean; must_change_password?: boolean }
+  payload: { phone?: string | null; full_name?: string | null; role?: UserRole; region?: string | null; is_active?: boolean; must_change_password?: boolean }
 ): Promise<User> {
   return (await api.patch<User>(`/users/${userId}`, payload)).data;
 }

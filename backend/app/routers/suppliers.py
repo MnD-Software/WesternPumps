@@ -38,7 +38,7 @@ def list_suppliers(
     return [SupplierRead.model_validate(s, from_attributes=True) for s in suppliers]
 
 
-@router.post("", response_model=SupplierRead, dependencies=[Depends(require_roles("store_manager", "manager"))])
+@router.post("", response_model=SupplierRead, dependencies=[Depends(require_roles("store_manager", "manager", "procurement"))])
 def create_supplier(payload: SupplierCreate, db: Session = Depends(get_db), current_user=Depends(get_current_user)) -> SupplierRead:
     supplier = Supplier(**payload.model_dump())
     db.add(supplier)

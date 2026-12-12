@@ -11,6 +11,7 @@ from sqlalchemy import func, select
 
 from app.audit import log_audit
 from app.config import settings
+from app.erp_stock import adjust_location_stock, consume_contract_reservation
 from app.models import (
     BatchUsageRecord,
     Customer,
@@ -328,6 +329,12 @@ class RequestService:
                     raise ServiceError("Invalid part", 400)
                 if not part.is_active:
                     raise ServiceError(f"Part {part.sku} is inactive", 400)
+                if not part.stock_balance_confirmed:
+                    raise ServiceError("Confirm the opening stock balance before issuing this item", 409)
+                # Stock reserved for this job's own contract is released to it here.
+                consume_contract_reservation(self.repo.db, part, request.job_id, int(req_line.quantity))
+                if int(part.quantity_on_hand) - int(part.allocated_quantity or 0) < int(req_line.quantity):
+                    raise ServiceError("Stock is reserved; release the applicable reservation before issue", 409)
 
                 if part.tracking_type == "INDIVIDUAL":
                     self._issue_individual_line(
@@ -767,6 +774,7 @@ class RequestService:
                 raise ServiceError("Item instance not available", 400)
             instance.status = ItemStatus.ISSUED
             part.quantity_on_hand -= 1
+            adjust_location_stock(self.repo.db, part, -1, instance.location_id)
             self.repo.add(
                 StockTransaction(
                     part_id=part.id,
@@ -800,6 +808,7 @@ class RequestService:
             raise ServiceError("Insufficient stock", 400)
 
         part.quantity_on_hand -= quantity
+        adjust_location_stock(self.repo.db, part, -quantity)
         self.repo.add(
             StockTransaction(
                 part_id=part.id,

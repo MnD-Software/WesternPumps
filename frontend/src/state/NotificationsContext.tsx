@@ -1,11 +1,13 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { App as AntdApp } from "antd";
+import { useLocation } from "react-router-dom";
 import { listRequests } from "../api/requests";
 import { listJobs } from "../api/jobs";
 import { listMyReturnSubmissions, listPendingReturns } from "../api/stock";
 import { listDeliveryRequests } from "../api/deliveries";
 import type { DeliveryRequest, Job, StockRequest } from "../api/types";
 import { formatRequestRef } from "../utils/requestRef";
+import { isWorkspace } from "../utils/workspaces";
 import { useAuth } from "./AuthContext";
 
 type SystemNotification = {
@@ -39,10 +41,15 @@ const NotificationsContext = createContext<NotificationsContextValue | undefined
 
 type ActivityRoute = "/approvals" | "/requests";
 
+const LISTENERS = new Set(["admin", "manager", "store_manager", "approver", "technician", "lead_technician", "staff", "rider", "driver"]);
+
 export function NotificationsProvider({ children }: { children: React.ReactNode }) {
   const { notification } = AntdApp.useApp();
+  // The applications have their own bell, and department roles cannot read these lists.
+  const application = useLocation().pathname.split("/")[1];
   const { isAuthenticated, user, isAdmin } = useAuth();
   const role = user?.role ?? "technician";
+  const listens = !isWorkspace(application) && application !== "apps" && LISTENERS.has(role);
   const isApprover = isAdmin || role === "manager" || role === "approver";
   const isStoreManager = isAdmin || role === "manager" || role === "store_manager";
   const isTechRole = role === "technician" || role === "lead_technician" || role === "staff";
@@ -179,6 +186,13 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
   }, [notifications]);
 
   const refreshNow = async () => {
+    if (isAuthenticated && !listens) {
+      setPendingCount(0);
+      setUnreadCount(0);
+      setNotifications([]);
+      setRecentActivity([]);
+      return;
+    }
     if (!isAuthenticated) {
       setPendingCount(0);
       setUnreadCount(0);
@@ -408,7 +422,7 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
       void refreshNow();
     }, 30000);
     return () => window.clearInterval(timer);
-  }, [isAuthenticated, isApprover, isStoreManager, isTechRole, canUseDeliveries, user?.id]);
+  }, [listens, isAuthenticated, isApprover, isStoreManager, isTechRole, canUseDeliveries, user?.id]);
 
   const value = useMemo<NotificationsContextValue>(
     () => ({

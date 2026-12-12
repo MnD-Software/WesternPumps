@@ -32,7 +32,10 @@ from app.security import get_password_hash, verify_password
 
 router = APIRouter(prefix="/users", tags=["users"])
 VALID_USER_ROLES = {"admin", "technician", "lead_technician", "store_manager", "manager", "approver", "finance", "staff", "rider", "driver"}
+VALID_USER_ROLES.update({"managing_director", "contracts", "regional_manager", "procurement", "hr_officer", "hr_manager", "hsseq", "projects", "yard", "user_support", "audit_reviewer"})
 ALLOWED_LANDING_PAGES = {
+    "/apps", "/executive", "/crm", "/hr", "/field",
+    "/erp",
     "/console",
     "/dashboard",
     "/jobs",
@@ -80,7 +83,7 @@ def list_users(db: Session = Depends(get_db)) -> list[UserRead]:
 
 
 @router.post("", response_model=UserRead, dependencies=[Depends(require_admin)])
-def create_user(payload: UserCreate, db: Session = Depends(get_db)) -> UserRead:
+def create_user(payload: UserCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)) -> UserRead:
     existing = db.scalar(select(User).where(User.email == str(payload.email).lower()))
     if existing:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already exists")
@@ -99,11 +102,14 @@ def create_user(payload: UserCreate, db: Session = Depends(get_db)) -> UserRead:
         phone=payload.phone.strip() if payload.phone else None,
         full_name=payload.full_name,
         role=payload.role,
+        region=payload.region,
         password_hash=password_hash,
         is_active=True,
         must_change_password=bool(payload.must_change_password),
     )
     db.add(user)
+    db.flush()
+    log_audit(db, current_user, "create", "user", entity_id=user.id, detail={"role": user.role, "region": user.region})
     db.commit()
     db.refresh(user)
     return _to_user_read(user)
@@ -135,10 +141,11 @@ def update_user(
     if "must_change_password" in changes:
         changes["must_change_password"] = bool(changes["must_change_password"])
 
+    old_values = {key: getattr(user, key) for key in changes}
     for key, value in changes.items():
         setattr(user, key, value)
 
-    log_audit(db, current_user, "update", "user", entity_id=user_id, detail=changes)
+    log_audit(db, current_user, "update", "user", entity_id=user_id, detail={"old": old_values, "new": changes})
     db.commit()
     db.refresh(user)
     return _to_user_read(user)

@@ -118,6 +118,17 @@ def get_current_user(
     user = db.get(User, user_id)
     if not user or not user.is_active:
         raise credentials_exception
+    from app.erp_advanced_models import SessionRevocation
+    from datetime import timezone
+    revocation = db.get(SessionRevocation, user_id)
+    if revocation:
+        cutoff = revocation.invalid_before.replace(tzinfo=timezone.utc).timestamp()
+        try:
+            issued_at = float(payload.get("iat", 0))
+        except (TypeError, ValueError):
+            raise credentials_exception
+        if issued_at <= cutoff:
+            raise credentials_exception
     header_tenant = request.headers.get("X-Tenant-ID", "").strip()
     effective_tenant_id = int(getattr(user, "tenant_id", settings.default_tenant_id) or settings.default_tenant_id)
     if settings.multi_tenant_enabled and header_tenant:

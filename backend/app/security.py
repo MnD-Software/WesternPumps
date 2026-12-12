@@ -41,5 +41,5 @@ def validate_password_policy(password: str) -> None:
 
 def create_access_token(subject: str, expires_minutes: Optional[int] = None) -> str:
     expire = datetime.now(UTC) + timedelta(minutes=expires_minutes or settings.access_token_expire_minutes)
-    to_encode: dict[str, Any] = {"sub": subject, "exp": expire}
+    to_encode: dict[str, Any] = {"sub": subject, "exp": expire, "iat": datetime.now(UTC).timestamp()}
     return jwt.encode(to_encode, settings.jwt_secret, algorithm=settings.jwt_algorithm)

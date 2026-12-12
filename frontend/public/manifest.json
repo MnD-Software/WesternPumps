@@ -1,17 +1,59 @@
 {
-  "name": "WesternPumps Inventory",
-  "short_name": "WesternPumps",
+  "id": "/",
+  "name": "Western Pumps Workspace",
+  "short_name": "Western Pumps",
+  "description": "Western Pumps CRM, ERP, HR, inventory and field operations.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#0b2242",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "background_color": "#071a33",
   "theme_color": "#0b2242",
-  "description": "WesternPumps inventory and service operations platform.",
+  "categories": [
+    "business",
+    "productivity"
+  ],
+  "lang": "en",
   "icons": [
     {
-      "src": "/favicon.ico",
-      "sizes": "64x64 32x32 24x24 16x16",
-      "type": "image/x-icon"
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "CRM",
+      "url": "/crm"
+    },
+    {
+      "name": "ERP",
+      "url": "/erp"
+    },
+    {
+      "name": "HR & Administration",
+      "url": "/hr"
+    },
+    {
+      "name": "Field Operations",
+      "url": "/field"
     }
   ]
 }

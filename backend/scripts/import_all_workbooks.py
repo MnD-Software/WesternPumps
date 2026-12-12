@@ -19,6 +19,7 @@ from app.security import get_password_hash
 
 DEFAULT_PRICING_PATH = Path(r"C:\Users\Web Design\Downloads\TEMK CONTRACT SPARES  PRICING.xlsx")
 DEFAULT_STORE_CANDIDATES = [
+    Path(r"C:\Users\Web Design\Downloads\INVENTORY (1).xlsx"),
     Path(r"C:\Users\Web Design\Downloads\INVENTORY.xlsx"),
     Path(r"C:\Users\Web Design\Downloads\Store A.xlsx"),
 ]
@@ -46,28 +47,12 @@ def _load_wb(path: Path):
 
 
 def _ensure_admin_user(db) -> User:
-    email = (settings.seed_admin_email or "admin@westernpumps.local").strip().lower()
-    password = settings.seed_admin_password or "WesternPumps@2026!"
-    full_name = settings.seed_admin_full_name or "System Admin"
-
-    admin = db.scalar(select(User).where(User.email == email).limit(1))
-    if admin is None:
-        admin = User(
-            tenant_id=settings.default_tenant_id,
-            email=email,
-            full_name=full_name,
-            role="admin",
-            password_hash=get_password_hash(password),
-            is_active=True,
-            must_change_password=False,
-        )
-        db.add(admin)
-        db.flush()
-    else:
-        admin.role = "admin"
-        admin.is_active = True
-        if not admin.password_hash:
-            admin.password_hash = get_password_hash(password)
+    email = (settings.seed_admin_email or "").strip().lower()
+    if not email:
+        raise SystemExit("Set SEED_ADMIN_EMAIL to an existing active administrator before importing")
+    admin = db.scalar(select(User).where(User.email == email, User.tenant_id == settings.default_tenant_id))
+    if admin is None or admin.role != "admin" or not admin.is_active:
+        raise SystemExit("The import administrator must already exist and be active; use the supported provisioning flow")
     return admin
 
 
@@ -115,11 +100,7 @@ def main() -> None:
             f"technicians created_users={tech_summary.created_users} updated_users={tech_summary.updated_users} "
             f"created_zones={tech_summary.created_zones} failed={tech_summary.failed}"
         )
-        print(f"admin_login_email={admin.email}")
-        if settings.seed_admin_password:
-            print("admin_login_password=<from SEED_ADMIN_PASSWORD env>")
-        else:
-            print("admin_login_password=WesternPumps@2026!")
+        print("New technician identifiers are inactive until approved logins are provisioned.")
     finally:
         db.close()
 

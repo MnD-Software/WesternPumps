@@ -8,6 +8,9 @@ from sqlalchemy import engine_from_config, pool
 from app.config import settings
 from app.db import Base
 from app import models  # noqa: F401 - ensure metadata registration
+from app import erp_models  # noqa: F401 - additive Phase 2 metadata
+from app import erp_advanced_models  # noqa: F401
+from app import erp_operations_models  # noqa: F401
 
 
 config = context.config

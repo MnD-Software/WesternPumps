@@ -81,6 +81,12 @@ export default function NavBar({ onAction }: Props) {
   const menuItems = useMemo(
     () =>
       [
+        { key: "/apps", label: <span className="app-menu-label">Applications</span>, title: "Applications", icon: navIcon(<BusinessIcon />) },
+        canAccessPage(role, "executive") ? { key: "/executive", label: <span className="app-menu-label">Executive</span>, title: "Executive", icon: navIcon(<AnalyticsIcon />) } : null,
+        canAccessPage(role, "crm") ? { key: "/crm", label: <span className="app-menu-label">CRM</span>, title: "CRM", icon: navIcon(<PeopleIcon />) } : null,
+        canAccessPage(role, "erp") ? { key: "/erp", label: <span className="app-menu-label">ERP</span>, title: "ERP", icon: navIcon(<BusinessIcon />) } : null,
+        canAccessPage(role, "hr") ? { key: "/hr", label: <span className="app-menu-label">HR & Administration</span>, title: "HR & Administration", icon: navIcon(<PeopleIcon />) } : null,
+        canAccessPage(role, "field") ? { key: "/field", label: <span className="app-menu-label">Field Operations</span>, title: "Field Operations", icon: navIcon(<BuildIcon />) } : null,
         { key: "/dashboard", label: <span className="app-menu-label">Dashboard</span>, title: "Dashboard", icon: navIcon(<DashboardIcon />) },
         {
           key: "__notifications__",

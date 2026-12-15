@@ -22,6 +22,8 @@ Blank balances and minimums are flagged as unconfirmed; they are not silently in
 
 Technician names produce provisional identifiers under `pending.example.com`. These accounts are inactive with unique random passwords. An administrator must enter the approved login, set access and issue a reset/temporary password before activation. Existing technician passwords, role and active state are preserved on reimport. The workbook is an assignment source, not an instruction to invent working email addresses or shared passwords.
 
+An owner-approved private login roster can now complete this provisioning during company seeding. See [module access and company-user seeding](module-access.md). The roster supplies display names and roles; it activates imported technician identities without replacing their IDs or station assignments. Existing active passwords survive subsequent runs. The matching HR/director and technician review accounts are disabled when their real company identities are present.
+
 ## ERPNext and Odoo patterns
 
 - **Replenishment planning:** physical stock, reservations, pending dispatch commitments and approved outstanding purchase orders appear together. Draft orders do not count as incoming stock. Suggested purchases follow existing requisition approvals. Regional stock remains a Juja transfer with HSSEQ and gate clearance.

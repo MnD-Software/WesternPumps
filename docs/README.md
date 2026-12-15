@@ -4,6 +4,8 @@ This folder documents product scope, architecture, and developer workflows for W
 
 ## Index
 
+- `docs/module-access.md` - application roles, new-feature access and private company-user seeding
+
 - `docs/erp-workspace-patterns.md` - kanban, next-contact tasks, document connections, buying-cycle tracker and role workbenches
 
 - `docs/company-data-release.md` - source-backed company review, stock planning, saved views and user provisioning

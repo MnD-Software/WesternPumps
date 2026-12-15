@@ -157,6 +157,22 @@ def _tech_email(full_name: str) -> str:
     return f"{parts[0]}{parts[1]}@pending.example.com"
 
 
+def _find_technician_user(db: Session, tenant_id: int, name: str) -> User | None:
+    email = _tech_email(name)
+    provisional = db.scalar(select(User).where(User.email == email))
+    normalized = _clean_person_name(name).casefold()
+    matches = [u for u in db.scalars(select(User).where(User.tenant_id == tenant_id))
+               if _clean_person_name(u.full_name or "").casefold() == normalized]
+    if provisional is not None and provisional not in matches:
+        matches.append(provisional)
+    if len(matches) > 1:
+        raise HTTPException(409, "Multiple users match this technician; reconcile their identities before importing")
+    user = matches[0] if matches else None
+    if user is not None and (user.tenant_id != tenant_id or user.role not in {"technician", "lead_technician"}):
+        raise HTTPException(409, "A matching technician identity belongs to another role or tenant")
+    return user
+
+
 def _get_or_create_location(db: Session, name: str) -> Location:
     existing = db.scalar(select(Location).where(Location.name == name).limit(1))
     if existing:
@@ -512,14 +528,13 @@ def _import_technician_workbook(workbook, db: Session, current_user: User, dry_r
     errors: list[str] = []
 
     if dry_run:
-        seen_emails = {user.email.lower() for user in db.scalars(select(User)).all()}
         for technician_name, zones in grouped.items():
             try:
-                email = _tech_email(technician_name)
+                existing = _find_technician_user(db, current_user.tenant_id, technician_name)
             except ValueError as exc:
                 errors.append(str(exc))
                 continue
-            if email in seen_emails:
+            if existing is not None:
                 updated_users += 1
             else:
                 created_users += 1
@@ -541,7 +556,7 @@ def _import_technician_workbook(workbook, db: Session, current_user: User, dry_r
             errors.append(str(exc))
             continue
 
-        user = db.scalar(select(User).where(User.email == email).limit(1))
+        user = _find_technician_user(db, current_user.tenant_id, technician_name)
         if user is None:
             user = User(
                 tenant_id=current_user.tenant_id if current_user else 1,

@@ -1,5 +1,12 @@
 # Changelog
 
+## Approved company-user seeds - 15 December 2026
+
+- Load an owner-supplied private user roster when creating or reopening the company preview.
+- Reuse imported technician IDs and station assignments, preserve active passwords and update account/employee display names.
+- Disable corresponding fictional review accounts and document application and feature access by role.
+- Recognize activated technician logins during zoning reimports instead of creating duplicate provisional users.
+
 ## Connected ERP-style workspaces - 15 December 2026
 
 - Add opportunity kanban with server-enforced stage changes, stale-edit protection and required loss reasons.

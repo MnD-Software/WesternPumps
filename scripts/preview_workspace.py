@@ -140,10 +140,15 @@ def main():
     parser.add_argument("--reset", action="store_true", help="delete the preview data and enter it again for today")
     parser.add_argument("--inventory", help="Private inventory workbook for a source-backed company review")
     parser.add_argument("--technicians", help="Private technician zoning workbook")
+    parser.add_argument("--users", help="Private approved login roster CSV; company review only")
     parser.add_argument("--folder", default=None, help="folder name under backend/devdata")
     args = parser.parse_args()
     if bool(args.inventory) != bool(args.technicians):
         raise SystemExit("Supply both --inventory and --technicians for a company review")
+    if args.users and not args.inventory:
+        raise SystemExit("--users requires a source-backed company review")
+    if args.users and not Path(args.users).is_file():
+        raise SystemExit("The private approved login roster was not found")
     for source in (args.inventory, args.technicians):
         if source and not Path(source).is_file(): raise SystemExit("A source workbook was not found")
     folder = (ROOT / "backend" / "devdata" / (args.folder or ("company-review" if args.inventory else "workspace-preview"))).resolve()
@@ -162,14 +167,27 @@ def main():
     try:
         fill(app, session, args.inventory, args.technicians)
     except BaseException:
-        # A half-filled preview would be mistaken for a finished one.
+        # Rejected source files must never remove an existing private review.
+        # Inspect a failed new import or choose a fresh folder before retrying.
         engine.dispose()
-        shutil.rmtree(folder, ignore_errors=True)
         raise
+    roster = Path(args.users) if args.users else ROOT / "backend/devdata/company-accounts/Western_Pumps_User_Logins.csv"
+    if args.inventory and roster.is_file():
+        from company_users import apply_company_users
+        result = apply_company_users(session, roster, os.environ.get("COMPANY_USER_INITIAL_PASSWORD"))
+        print(f"Approved company roster applied: {result}", flush=True)
     import preview_data
     import uvicorn
-    print(f"\nOpen http://localhost:{args.port} and sign in. Every password is {preview_data.PASSWORD}\n")
+    print(f"\nOpen http://localhost:{args.port} and sign in. Review-account password: {preview_data.PASSWORD}\n")
+    if args.inventory and roster.is_file():
+        print("Company accounts use their provisioned passwords, with first-login changes preserved.")
+    from sqlalchemy import select
+    from app.models import User
     for key, (name, role, *_) in preview_data.PEOPLE.items():
+        with session() as db:
+            user = db.scalar(select(User).where(User.email == preview_data.EMAIL.format(key), User.is_active.is_(True)))
+            if user is None:
+                continue
         label = f"Review {role.replace('_', ' ')}" if args.inventory else name
         print(f"  {preview_data.EMAIL.format(key):26} {label:18} {role.replace('_', ' ')}")
     print("\nPress Ctrl+C to stop.", flush=True)

@@ -1,8 +1,8 @@
 import { lazy, Suspense } from "react";
 import { Alert, Button, Skeleton } from "antd";
 import { ExclamationCircleFilled, RightOutlined } from "@ant-design/icons";
-import type { AlertItem, Dashboard as DashboardData } from "../api/erp";
-import { useErp, useWorkspace } from "./context";
+import { erp, type AlertItem, type Dashboard as DashboardData } from "../api/erp";
+import { useErp, useSubmit, useWorkspace } from "./context";
 import { compact, money, number } from "./format";
 import { DataTable, Empty, Loaded, Page, Panel } from "./ui";
 
@@ -17,6 +17,8 @@ export function AlertList({ items, onOpen }: { items: AlertItem[]; onOpen: (item
 
 export default function Dashboard() {
   const { key, region, go, open, context } = useWorkspace();
+  const work = useErp<any>("workbench", { workspace: key, region });
+  const { busy: taskBusy, run: finishTask } = useSubmit();
   const query = useErp<DashboardData>("dashboard", { workspace: key, region });
   const follow = (module: string | null, status?: string | null) => {
     if (!module) return undefined;
@@ -26,6 +28,7 @@ export default function Dashboard() {
   };
   return <Page title="Dashboard" note={region || "All your regions"}>
     {key === "erp" && context && !context.configured && <Alert type="warning" showIcon style={{ marginBottom: 18 }} message="ERP setup is not finished" description="An administrator must choose the Kiambu (Juja) warehouse and set the margin, discount and approval limits before quotations can be prepared." action={context.role === "admin" ? <Button onClick={() => go("setup")}>Finish setup</Button> : undefined} />}
+    {work.data && <div className="wk-workbench"><Panel title="Quick access"><div className="wk-shortcuts">{work.data.links.map((link: any) => <Button key={link.path} onClick={() => go(link.path)}>{link.label}</Button>)}</div></Panel><Panel title={`My next actions${work.data.overdue ? ` ? ${work.data.overdue} overdue` : ""}`}><ul className="wk-next-tasks">{work.data.tasks.map((task: any) => <li key={task.id}><button type="button" className="wk-link" onClick={() => open(task.kind,task.record_id,task.workspace)}>{task.note}</button><small className={task.overdue ? "wk-overdue" : "wk-muted"}>{task.overdue ? "Overdue ? " : "Due "}{task.due_on}</small><Button size="small" disabled={taskBusy} onClick={() => void finishTask(() => erp.post(`assignments/${task.id}/complete`), "Follow-up completed")}>Mark done</Button></li>)}</ul>{!work.data.tasks.length && <p className="wk-muted">No open follow-ups assigned to you in this workspace.</p>}</Panel></div>}
     <Loaded query={query}>{(data) => <>
       {data.cards.length > 0 && <ul className="wk-cards-grid">{data.cards.map((card) => {
         const target = follow(card.module, card.status);

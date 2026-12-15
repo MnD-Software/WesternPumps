@@ -5,6 +5,7 @@ import { ArrowLeftOutlined, BarcodeOutlined, PlusOutlined, StarFilled } from "@a
 import type { InputRef } from "antd";
 import { erp, type ErpRow } from "../api/erp";
 import { ActionButtons } from "./actions";
+import { DocumentFlow } from "./DocumentFlow";
 import { useErp, useSubmit, useWorkspace } from "./context";
 import { day, money, number, time } from "./format";
 import { useListFilters } from "./ModulePage";
@@ -53,6 +54,7 @@ export function ProjectPage({ id }: { id: number }) {
     const canOpenContract = context?.role !== "hsseq";
     return <Page title={project.title} note={<Heading row={project} />} actions={<ActionButtons kind="projects" row={project} limit={4} />}>
       <Back to="projects" label="All projects" />
+      <DocumentFlow kind="projects" row={project} />
       <Tabs destroyOnHidden items={[
         { key: "overview", label: "Overview", children: <div className="wk-split"><div>
           <Panel title="Project"><Facts items={[["Customer", data.project.customer], ["Site", data.project.site], ["Contract", canOpenContract ? <button type="button" className="wk-link" onClick={() => open("contracts", project.contract_id)}>{project.labels?.contract_id || "Open contract"}</button> : project.labels?.contract_id], ["Linked job", project.labels?.job_id || `Job #${project.job_id}`],
@@ -87,6 +89,7 @@ export function ContractPage({ id }: { id: number }) {
     const canAttach = Boolean(record.data?.can_attach);
     return <Page title={contract.title} note={<Heading row={contract} />} actions={<ActionButtons kind="contracts" row={contract} />}>
       <Back to="contracts" label="All contracts" />
+      <DocumentFlow kind="contracts" row={contract} />
       <Tabs destroyOnHidden items={[
         { key: "overview", label: "Overview", children: <div className="wk-split"><div><Panel title="Contract"><Facts items={[["Customer", contract.labels?.customer_id], ["Site", contract.site], ...(contract.value !== undefined ? [["Value", `KES ${money(contract.value)}`] as [string, string]] : []), ["Signed up", day(contract.created_at)], ...(contract.closed_on ? [["Closed", day(contract.closed_on)], ["Closing notes", contract.closure_reason]] as Array<[string, string]> : [])]} /></Panel>
           <Related records={data.records} kinds={["contract-terms", "amendments", "quotations"]} initial={initial} /></div>
@@ -116,7 +119,8 @@ export function CustomersPage() {
 }
 
 export function CustomerPage({ id }: { id: number }) {
-  const { region, role } = useWorkspace();
+  const { region, role, open } = useWorkspace();
+  const [activeTab, setActiveTab] = useState("overview");
   const query = useErp<any>(`customers/${id}/workspace`, { region });
   const { busy, run } = useSubmit();
   const { modal } = App.useApp();
@@ -130,7 +134,8 @@ export function CustomerPage({ id }: { id: number }) {
       actions={<>{!customer.key_account_id && ["admin", "manager", "contracts"].includes(role) && <Button loading={busy} onClick={() => run(() => erp.post("key-accounts", { customer_id: id, display_name: customer.name.slice(0, 120) }), "Marked as a key account")}>Mark as key account</Button>}
         {customer.key_account_id && role === "admin" && <Button danger loading={busy} onClick={() => modal.confirm({ title: "Remove key account status?", content: "The customer and its records are not affected.", okText: "Remove", onOk: () => run(() => erp.remove(`key-accounts/${customer.key_account_id}`), "Key account status removed") })}>Remove key account</Button>}</>}>
       <Back to="customers" label="All customers" />
-      <Tabs destroyOnHidden items={[
+      <div className="wk-connections" aria-label="Customer related documents">{[["leads", "Opportunities", "sales"], ["quotations", "Quotations", "sales"], ["contracts", "Contracts", "contracts"], ["projects", "Projects", "contracts"], ["assets", "Assets", "equipment"], ["invoices", "Invoices", "finance"]].filter(([kind]) => records[kind]).map(([kind,label,tab]) => <button type="button" key={kind} onClick={() => setActiveTab(tab)}><b>{rows(kind).length}</b><span>{label}</span></button>)}</div>
+      <Tabs activeKey={activeTab} onChange={setActiveTab} destroyOnHidden items={[
         { key: "overview", label: "Overview", children: <><ul className="wk-cards-grid">{cards.map(([label, value]) => <li key={label}><div><span>{label}</span><strong>{value}</strong></div></li>)}</ul>
           <Panel title="Company"><Facts items={[["Main contact", customer.contact_name], ["Phone", customer.phone], ["Email", customer.email], ["Address", customer.address]]} /></Panel>
           <Related records={records} kinds={["contacts", "customer-sites"]} initial={initial} hide={["customer_id"]} /></> },

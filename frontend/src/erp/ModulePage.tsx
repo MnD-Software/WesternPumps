@@ -9,6 +9,7 @@ import { canCreate, MODULES } from "./modules";
 import { DataTable, Loaded, Page, Panel } from "./ui";
 import { statusText } from "./format";
 import SavedViews from "./ListViewPicker";
+import OpportunityBoard from "./OpportunityBoard";
 import { listPage } from "./savedViews";
 
 const PAGE_SIZE = 25;
@@ -42,14 +43,16 @@ export default function ModulePage({ kind }: { kind: string }) {
   const module = MODULES[kind];
   const { role, region, setRegion, create, open, go, key } = useWorkspace();
   const filters = useListFilters();
-  const query = useErp<TablePage>(`table/${kind}`, { region, q: filters.q, status: filters.status, page: filters.page, page_size: PAGE_SIZE });
+  const query = useErp<TablePage>(kind === "leads" && filters.search.get("view") !== "list" ? null : `table/${kind}`, { region, q: filters.q, status: filters.status, page: filters.page, page_size: PAGE_SIZE });
   const filtered = Boolean(filters.q || filters.status || region);
   const clearFilters = () => {
     setRegion(undefined);
     filters.setWords("");
     filters.set({ q: undefined, status: undefined, page: undefined });
   };
+  if (kind === "leads" && filters.search.get("view") !== "list") return <OpportunityBoard words={filters.words} setWords={filters.setWords} q={filters.q} status={filters.status} onList={() => filters.set({ view: "list", page: undefined })} onClear={() => filters.set({ status: undefined, page: undefined })} />;
   return <Page title={module.label} note={module.help} actions={<>
+    {kind === "leads" && <Button onClick={() => filters.set({ view: undefined, page: undefined })}>Kanban view</Button>}
     {kind === "supplier-bills" && key === "erp" && <Button type="primary" onClick={() => go("purchase-orders")}>Open purchase orders</Button>}
     {canCreate(role, kind) && <Button type="primary" icon={<PlusOutlined />} onClick={() => create(kind)}>New {module.one}</Button>}
   </>}>

@@ -8,6 +8,7 @@ import { ActionButtons, DECISION, useRunAction } from "./actions";
 import { useErp, useSubmit, useWorkspace } from "./context";
 import { Fields, FieldScope } from "./fields";
 import { daysFromNow, day, money, number, time, today } from "./format";
+import { DocumentFlow } from "./DocumentFlow";
 import { StatusFilter, useListFilters } from "./ModulePage";
 import { MODULES, ROLES, type Field } from "./modules";
 import { Financials } from "./Records";
@@ -67,6 +68,7 @@ export function ComparisonPage({ id }: { id: number }) {
     const open_ = data.requisition.status === "RFQ";
     return <Page title={data.requisition.title} note={<span className="wk-record-line"><span>{data.requisition.document_no}</span><span>{data.requisition.region}</span><Status value={data.requisition.status} /></span>}
       actions={<><Button onClick={() => open("requisitions", id)}>Requisition details</Button>{buyer && open_ && <Button type="primary" onClick={() => create("vendor-quotes", { requisition_id: id, stay: true })}>Add supplier offer</Button>}{data.requisition.purchase_order_id && <Button type="primary" onClick={() => go(`purchase-orders?q=${data.requisition.purchase_order_id}`)}>Open purchase order</Button>}</>}>
+      <DocumentFlow kind="requisitions" row={data.requisition} />
       <Panel title="Supplier comparison" flush>{data.quotes.length === 0 ? <Empty>No offers yet. Record each supplier's offer to compare them.</Empty> : <div className="wk-table-scroll"><table className="wk-table wk-compare">
         <thead><tr><th scope="col">Item</th><th scope="col" className="is-number">Quantity</th>{data.quotes.map((quote: any) => <th scope="col" key={quote.id} className="is-number">{quote.supplier}</th>)}</tr></thead>
         <tbody>{data.lines.map((line: any) => <tr key={line.part_id}><td>{line.part}</td><td className="is-number">{number(line.quantity)}</td>{data.quotes.map((quote: any) => { const price = line.prices[quote.id]; return <td key={quote.id} className={`is-number${price.lowest && data.quotes.length > 1 ? " is-best" : ""}`}>{money(price.unit_cost)}<small>{price.lowest && data.quotes.length > 1 ? "Lowest price" : `${money(price.line_total)} in all`}</small></td>; })}</tr>)}</tbody>
@@ -129,7 +131,7 @@ function BillModal({ order, onClose }: { order: any; onClose: () => void }) {
 }
 
 export function PurchaseOrdersPage() {
-  const { role, open } = useWorkspace();
+  const { role, open, go } = useWorkspace();
   const filters = useListFilters();
   const query = useErp<any>("purchase-orders", { q: filters.q, status: filters.status, page: filters.page });
   const [receiving, setReceiving] = useState<any>();
@@ -137,7 +139,7 @@ export function PurchaseOrdersPage() {
   const [preview, setPreview] = useState<PdfSource>();
   const stores = ["admin", "manager", "store_manager"].includes(role);
   const ready = (order: any) => ["APPROVED", "SENT", "RECEIVING"].includes(order.status) && (!order.requisition_status || order.requisition_status === "Approved");
-  return <Page title="Purchase orders" note="Orders come from approved supplier offers. Receive goods here, then match the supplier's invoice.">
+  return <Page title="Purchase orders" note="Orders come from approved supplier offers. Receive goods here, then match the supplier's invoice." actions={<Button onClick={() => go("procurement-tracker")}>Open procurement tracker</Button>}>
     <div className="wk-list-tools wk-list-tools--bare"><StatusFilter statuses={query.data?.statuses || []} value={filters.status} onChange={(status) => filters.set({ status, page: undefined })} /><Input.Search allowClear aria-label="Search purchase orders" placeholder="Supplier or order number" value={filters.words} onChange={(event) => filters.setWords(event.target.value)} /></div>
     <Loaded query={query}>{(data) => (data.rows.length ? <>{data.rows.map((order: any) => <Panel key={order.id} flush title={<span className="wk-record-line"><span>{order.document_no}</span><strong>{order.supplier}</strong><Status value={order.status} />{order.requisition_status && order.requisition_status !== "Approved" && <Status value={order.requisition_status} />}</span>}
       actions={<>{stores && ready(order) && order.lines.some((line: OrderLine) => line.to_receive > 0) && <Button type="primary" onClick={() => setReceiving(order)}>Receive goods</Button>}

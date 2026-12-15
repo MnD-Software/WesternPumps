@@ -29,6 +29,7 @@ class Lead(Base, Scope, TimestampMixin):
     customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id"))
     title: Mapped[str] = mapped_column(String(255))
     stage: Mapped[str] = mapped_column(String(30), default="Lead")
+    lost_reason: Mapped[str] = mapped_column(Text, default="", server_default="")
     survey_notes: Mapped[str] = mapped_column(Text, default="")
     estimated_value: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
     follow_up_on: Mapped[date | None] = mapped_column(Date)

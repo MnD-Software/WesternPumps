@@ -370,3 +370,58 @@ p.wk-record-line { margin: 0 0 12px; }
  * mobile drawer rules used by inventory forms. */
 .wk-nav-drawer .ant-drawer-content-wrapper { width: min(286px, calc(100vw - 36px)) !important; }
 .wk-nav-drawer .ant-drawer-content, .wk-nav-drawer .wk-rail-drawer { background: var(--bg-0) !important; }
+
+/* ERP-style workspaces: stages, document connections and traceable buying cycle. */
+.wk-kanban { display: grid; grid-template-columns: repeat(5,minmax(240px,1fr)); gap: 14px; overflow-x: auto; padding-bottom: 18px; align-items: start; }
+.wk-kanban-column { min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--panel-muted); }
+.wk-kanban-column > header { padding: 14px; border-bottom: 3px solid var(--accent); }
+.wk-kanban-column h2 { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0; font-size:15px; }
+.wk-kanban-column h2 span { border-radius:99px; padding:2px 8px; background:var(--pill-sky-bg); }
+.wk-kanban-column small { color:var(--text-2); }
+.wk-kanban-lost > header { border-color:var(--wk-bad); }
+.wk-kanban-quoted > header { border-color:var(--wk-good); }
+.wk-kanban-cards { display:grid; gap:12px; padding:12px; min-height:130px; }
+.wk-kanban-cards article { padding:13px; border:1px solid var(--border); border-radius:12px; background:var(--surface-glass); box-shadow:var(--shadow-soft); }
+.wk-kanban-cards article[draggable=true] { cursor:grab; }
+.wk-kanban-cards article > strong, .wk-kanban-cards article > small { display:block; margin-bottom:8px; }
+.wk-kanban-title { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+.wk-kanban-title > button:first-child { font-weight:600; color:var(--text-1); }
+.wk-kanban-cards p { margin:6px 0 10px; font-size:13px; color:var(--text-2); }
+.wk-kanban-cards footer { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+.wk-overdue { color:var(--wk-bad); font-weight:600; }
+.wk-document-flow { border:1px solid var(--border); border-radius:var(--radius-md); padding:16px; background:var(--surface-glass); margin-bottom:18px; }
+.wk-workflow-top { display:flex; justify-content:space-between; gap:12px; align-items:center; }
+.wk-document-flow > p { margin:12px 0; color:var(--text-2); }
+.wk-workflow-steps { display:flex; gap:6px; list-style:none; padding:0; margin:14px 0; overflow-x:auto; }
+.wk-workflow-steps li { display:flex; flex:1; gap:7px; align-items:center; min-width:max-content; padding:8px 12px; border-bottom:3px solid var(--border); color:var(--text-3); font-size:13px; }
+.wk-workflow-steps li span { display:grid; place-items:center; width:21px; height:21px; border-radius:50%; background:var(--panel-muted); border:1px solid var(--border); }
+.wk-workflow-steps li.is-current { border-color:var(--accent); color:var(--text-1); background:var(--pill-sky-bg); }
+.wk-workflow-steps li.is-done { border-color:var(--wk-good); color:var(--wk-good); }
+.wk-connections { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+.wk-connections > button { display:flex; align-items:center; gap:8px; padding:9px 13px; border:1px solid var(--border); border-radius:10px; background:var(--button-bg); color:var(--text-1); cursor:pointer; font:inherit; }
+.wk-connections b { color:var(--accent); font-size:19px; }
+.wk-connections > button:disabled { opacity:.55; cursor:default; }
+.wk-connections > button[aria-pressed=true] { border-color:var(--accent); background:var(--pill-sky-bg); }
+.wk-workbench { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; }
+.wk-shortcuts { display:flex; flex-wrap:wrap; gap:10px; }
+.wk-next-tasks { list-style:none; padding:0; margin:0; display:grid; gap:12px; }
+.wk-next-tasks li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:5px 10px; padding-bottom:10px; border-bottom:1px solid var(--border); }
+.wk-next-tasks small { grid-column:1; }
+.wk-next-tasks .ant-btn { grid-column:2; grid-row:1 / span 2; }
+.wk-buying-cycle { display:grid; grid-template-columns:minmax(110px,1fr) 18px minmax(110px,1fr) 18px minmax(110px,1fr) 18px minmax(110px,1fr) 18px minmax(110px,1fr); align-items:stretch; gap:6px; overflow-x:auto; padding-bottom:10px; }
+.wk-buying-cycle > button, .wk-buying-cycle > div { display:flex; flex-direction:column; gap:6px; padding:12px; border:1px solid var(--border); border-radius:10px; background:var(--panel-muted); color:var(--text-1); font:inherit; text-align:left; }
+.wk-buying-cycle > button { cursor:pointer; }
+.wk-buying-cycle small, .wk-buying-cycle span { font-size:12px; color:var(--text-2); }
+.wk-buying-cycle > .anticon { align-self:center; color:var(--text-3); }
+.wk-buying-cycle .is-done { border-top:3px solid var(--wk-good); }
+.wk-buying-cycle .is-current { border-top:3px solid var(--accent); }
+.wk-buying-cycle > button:disabled { cursor:default; }
+.wk-next-action { margin:12px 0; color:var(--text-2); }
+@media (max-width:767.98px) {
+  .wk-workbench { grid-template-columns:minmax(0,1fr); gap:0; }
+  .wk-kanban { display:flex; scroll-snap-type:x proximity; }
+  .wk-kanban-column { flex:0 0 88%; scroll-snap-align:start; }
+  .wk-buying-cycle { display:flex; flex-direction:column; overflow-x:visible; }
+  .wk-buying-cycle > .anticon { transform:rotate(90deg); }
+  .wk-document-flow { padding:12px; }
+}

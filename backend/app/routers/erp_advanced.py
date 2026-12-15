@@ -106,13 +106,22 @@ def customer_site(payload: s.SiteInput, db: Session = Depends(get_db), user: Use
 def lead_stage(record_id: int, payload: s.LeadStage, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     e.permit_role(user, e.SALES)
     row = e.get(db, user, m.Lead, record_id, True)
+    if payload.expected_stage is not None and payload.expected_stage != row.stage:
+        e.fail("This opportunity changed since you opened it. Refresh before moving it.", 409)
+    if payload.stage == "Lost" and not payload.lost_reason.strip():
+        e.fail("Enter a reason for losing this opportunity", 422)
     if row.stage == "Quoted":
         e.fail("A quoted opportunity keeps its commercial history; create a follow-up opportunity", 409)
     old = row.stage
     row.stage = payload.stage
+    row.lost_reason = payload.lost_reason.strip() if payload.stage == "Lost" else ""
+    if payload.stage == "Lost":
+        row.follow_up_on = None
+        for task in db.scalars(e.query(db,user,a.RecordAssignment).where(a.RecordAssignment.entity_type=="leads",a.RecordAssignment.entity_id==row.id,a.RecordAssignment.status=="Open")):
+            task.status = "Cancelled"
     if payload.survey_notes:
         row.survey_notes = payload.survey_notes
-    return e.save(db, user, row, "stage", {"old": old, "new": row.stage})
+    return e.save(db, user, row, "stage", {"old": old, "new": row.stage, "lost_reason": row.lost_reason})
 
 
 @router.post("/contract-terms", status_code=201)
@@ -331,7 +340,7 @@ def comment(kind: str, record_id: int, payload: s.CommentInput, db: Session = De
     return e.save(db, user, a.RecordComment(**e.scope(db, user, row.region), entity_type=kind, entity_id=record_id, body=payload.body), "comment")
 
 
-@router.post("/assignments/{kind}/{record_id}", status_code=201)
+@router.post("/assignments/{kind}/{record_id:int}", status_code=201)
 def assign(kind: str, record_id: int, payload: s.AssignmentInput, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     row = e.document_entity(db, user, kind, record_id, True)
     target = e.reference(db, user, User, payload.assigned_to)
@@ -352,6 +361,9 @@ def finish_assignment(record_id: int, db: Session = Depends(get_db), user: User 
     if row.status != "Open":
         e.fail("Assignment is already completed", 409)
     row.status = "Completed"
+    if row.entity_type == "leads":
+        lead = e.get(db,user,m.Lead,row.entity_id,True)
+        lead.follow_up_on = db.scalar(e.query(db,user,a.RecordAssignment).with_only_columns(func.min(a.RecordAssignment.due_on)).where(a.RecordAssignment.entity_type=="leads",a.RecordAssignment.entity_id==lead.id,a.RecordAssignment.status=="Open",a.RecordAssignment.id!=row.id))
     return e.save(db, user, row, "assignment_complete")
 
 

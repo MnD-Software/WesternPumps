@@ -1,5 +1,14 @@
 # Changelog
 
+## Connected ERP-style workspaces - 15 December 2026
+
+- Add opportunity kanban with server-enforced stage changes, stale-edit protection and required loss reasons.
+- Schedule responsible next-contact tasks and surface them on departmental workbenches.
+- Add document workflow ribbons, related-record counters and guided sales continuation.
+- Connect material requests, supplier offers, purchase orders, receiving and supplier invoice tracking.
+- Preserve existing approvals, regional boundaries, safety gates and stock controls; update the user guide and regression coverage.
+
+
 ## Company-aligned workspaces and planning - 12 December 2026
 
 - Restore the original theme across independent CRM, ERP, HR, Executive and Field applications.

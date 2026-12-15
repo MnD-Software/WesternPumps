@@ -40,7 +40,7 @@ export const ACTIONS: Record<string, Action[]> = {
     { key: "quote", label: "Create quotation", roles: SALES, when: (row) => row.status !== "Lost", primary: true, create: { kind: "quotations", initial: (row) => ({ lead_id: row.id }) } },
     { key: "survey", label: "Record site survey", roles: [...SALES, "projects"], when: is("Lead", "Qualified", "Surveyed"), create: { kind: "site-surveys", initial: (row) => ({ lead_id: row.id }) } },
     { key: "stage", label: "Change stage", roles: SALES, when: (row) => row.status !== "Quoted", title: "Change opportunity stage", submit: "Save stage", path: (row) => `leads/${row.id}/stage`, done: "Stage updated",
-      fields: [{ name: "stage", label: "Stage", type: "select", options: ["Lead", "Qualified", "Surveyed", "Lost"] }, { name: "survey_notes", label: "Notes", type: "area", optional: true }], initial: (row) => ({ stage: row.stage, survey_notes: row.survey_notes }) },
+      fields: [{ name: "stage", label: "Stage", type: "select", options: ["Lead", "Qualified", "Surveyed", "Lost"] }, { name: "survey_notes", label: "Notes", type: "area", optional: true }, { name: "lost_reason", label: "Lost reason", type: "area", show: (values) => values.stage === "Lost" }], initial: (row) => ({ stage: row.stage, survey_notes: row.survey_notes, lost_reason: row.lost_reason, expected_stage: row.stage }), body: (values,row) => ({ ...values, expected_stage: row.stage }) },
   ],
   quotations: [
     { key: "contract", label: "Create contract", roles: SALES, when: is("Approved"), primary: true, create: { kind: "contracts", initial: (row) => ({ quotation_id: row.id }) } },

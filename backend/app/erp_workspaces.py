@@ -62,6 +62,7 @@ for _config in WORKSPACES.values():
 
 # Pages other than module lists: the applications that show them and the roles their data is for.
 VIEWS = {
+    "procurement-tracker": ({"erp"}, {"admin", "finance", "procurement", "store_manager", "projects", "managing_director"}),
     "stock-planning": ({"erp"}, {"admin", "store_manager", "procurement", "finance", "manager", "managing_director", "audit_reviewer"}),
     "company-readiness": ({"erp"}, {"admin", "store_manager", "procurement", "finance", "manager", "managing_director", "audit_reviewer"}),
     "customers": ({"executive", "crm", "erp"}, {"admin", "manager", "contracts", "regional_manager", "finance", "managing_director"}),

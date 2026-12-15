@@ -3,6 +3,7 @@ import { Button, Drawer, Form, Grid, Input, Popconfirm, Space, Tabs, Timeline } 
 import { FilePdfOutlined } from "@ant-design/icons";
 import { erp, type ErpRow } from "../api/erp";
 import { ActionButtons } from "./actions";
+import { DocumentFlow } from "./DocumentFlow";
 import { useErp, useSubmit, useWorkspace } from "./context";
 import { Fields, FieldScope, UploadButton } from "./fields";
 import { day, EMPTY, money, number, pretty, roleName, time } from "./format";
@@ -134,6 +135,7 @@ export default function RecordPanel() {
     <InPanel.Provider value><Loaded query={query}>{(data) => <>
       <p className="wk-record-line"><span>{data.document_no}</span><span>{data.region}</span>{data.status && <Status value={data.status} />}</p>
       <Space wrap className="wk-record-actions"><ActionButtons kind={record.kind} row={data} /><PrintButton kind={record.kind} row={data} /></Space>
+      <DocumentFlow key={`${record.kind}-${record.id}`} kind={record.kind} row={data} />
       <Tabs key={`${record.kind}-${record.id}`} items={[
         { key: "details", label: "Overview", children: <><RecordDetails kind={record.kind} row={data} />{record.kind === "dispatches" && <Picks row={data} />}</> },
         { key: "files", label: "Attachments", children: <Attachments kind={record.kind} id={data.id} canAttach={Boolean(data.can_attach)} /> },

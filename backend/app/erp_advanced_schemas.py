@@ -34,6 +34,8 @@ class SiteInput(RegionalInput):
 
 
 class LeadStage(Input):
+    expected_stage: str | None = Field(default=None, max_length=30)
+    lost_reason: str = Field(default="", max_length=2000)
     stage: Literal["Lead", "Qualified", "Surveyed", "Lost"]
     survey_notes: str = Field(default="", max_length=10000)
 

@@ -47,10 +47,10 @@ with sync_playwright() as p:
     expect(page.get_by_role("heading", name="Page not found")).to_be_visible()
     result["checks"].append("HR rejects a manually typed invoice address")
     page.evaluate("sessionStorage.setItem('wp_region_crm', 'Mombasa')")
-    page.goto(BASE + "/crm/leads?q=never-match-review&page=2")
+    page.goto(BASE + "/crm/leads?view=list&q=never-match-review&page=2")
     expect(page.get_by_role("button", name="Clear filters", exact=True)).to_be_visible(timeout=60000)
     page.get_by_role("button", name="Clear filters", exact=True).click()
-    expect(page).to_have_url(BASE + "/crm/leads")
+    expect(page).to_have_url(BASE + "/crm/leads?view=list")
     assert page.evaluate("sessionStorage.getItem('wp_region_crm')") is None
     expect(page.locator(".wk-list-summary")).to_contain_text("of", timeout=30000)
     page.get_by_role("button", name="Refresh", exact=False).click()

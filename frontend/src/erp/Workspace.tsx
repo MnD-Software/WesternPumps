@@ -7,6 +7,7 @@ import { applications, canOpenWorkspaceView, type WorkspaceKey } from "../utils/
 import { ApprovalRulesPage, NotFoundPage, PermissionMatrixPage, RegionAccessPage, SetupPage, SupportPage, SystemHealthPage } from "./Admin";
 import { useWorkspace } from "./context";
 import Dashboard from "./Dashboard";
+import ProcurementTracker from "./ProcurementTracker";
 import { StockPlanningPage, CompanyReadinessPage } from "./Planning";
 import ModulePage from "./ModulePage";
 import { MODULES } from "./modules";
@@ -15,6 +16,7 @@ import { ContractPage, CustomerPage, CustomersPage, GatePage, ProjectPage } from
 import WorkspaceShell from "./Shell";
 
 const PAGES: Record<string, { title: string; page: ComponentType }> = {
+  "procurement-tracker": { title: "Procurement tracker", page: ProcurementTracker },
   "stock-planning": { title: "Replenishment planning", page: StockPlanningPage }, "company-readiness": { title: "Company data readiness", page: CompanyReadinessPage },
   "": { title: "Dashboard", page: Dashboard }, approvals: { title: "Approvals", page: ApprovalsPage }, reports: { title: "Reports", page: ReportsPage }, customers: { title: "Customers", page: CustomersPage },
   "purchase-orders": { title: "Purchase orders", page: PurchaseOrdersPage }, "financial-sign-off": { title: "Financial sign-off", page: ClosureQueuePage }, "my-hr": { title: "My HR", page: MyHrPage }, "my-tasks": { title: "My follow-ups", page: MyTasksPage },

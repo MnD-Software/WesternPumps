@@ -31,6 +31,7 @@ from app import erp_models, erp_events  # register additive ERP tables and stock
 from app.routers import erp
 from app.routers import erp_advanced
 from app.routers import erp_operations
+from app.routers import erp_experience
 from app.security import get_password_hash
 from app.routers import admin_settings, ai_assistant, assistant, auth, audit, categories, customers, deliveries, imports, integrations, inventory_science, jobs, locations, operations, parts, platform_ops, realtime, reports, reports_v2, requests, stock, suppliers, users, workflow
 
@@ -420,6 +421,7 @@ def create_app() -> FastAPI:
     app.include_router(erp.router)
     app.include_router(erp_advanced.router)
     app.include_router(erp_operations.router)
+    app.include_router(erp_experience.router)
     app.include_router(inventory_science.router)
     app.include_router(ai_assistant.router)
     app.include_router(audit.router)

@@ -38,6 +38,7 @@ const HUB_ICONS: Record<string, ReactNode> = {
 };
 /** Pages that sit beside modules of the same kind. */
 const VIEW_HUBS: Record<string, { hub: string; label: string }> = {
+  "procurement-tracker": { hub: "Procurement", label: "Procurement tracker" },
   "stock-planning": { hub: "Warehouse & spares", label: "Replenishment planning" }, "company-readiness": { hub: "System", label: "Company data readiness" },
   "purchase-orders": { hub: "Procurement", label: "Purchase orders" }, "financial-sign-off": { hub: "Project completion", label: "Financial sign-off" },
   setup: { hub: "System", label: "Company setup" }, "approval-rules": { hub: "System", label: "Approval rules" }, "region-access": { hub: "System", label: "Regional access" },

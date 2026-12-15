@@ -4,6 +4,8 @@ This folder documents product scope, architecture, and developer workflows for W
 
 ## Index
 
+- [Guided tours](guided-tours.md) - role-aware introductions, replay, keyboard use and safety boundaries
+
 - [HR services and payroll](hr-services-payroll.md) - combined HR/director duties, employee privacy, payroll rules and setup boundaries
 
 - [Complete system user guide](complete-user-guide.md) - all modules, role workflows, employee services and Kenyan payroll

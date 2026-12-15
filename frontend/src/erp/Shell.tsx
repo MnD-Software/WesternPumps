@@ -4,7 +4,7 @@ import { AutoComplete, Badge, Button, ConfigProvider, Drawer, Dropdown, Grid, In
 import {
   AppstoreOutlined, AuditOutlined, BankOutlined, BellOutlined, CalendarOutlined, CarryOutOutlined, DatabaseOutlined, DashboardOutlined, DownOutlined, EnvironmentOutlined, FileDoneOutlined,
   FundOutlined, InboxOutlined, LineChartOutlined, MenuFoldOutlined, MenuOutlined, MenuUnfoldOutlined, PlusOutlined, SafetyCertificateOutlined, SearchOutlined, SettingOutlined,
-  ShoppingCartOutlined, SolutionOutlined, TeamOutlined, ToolOutlined, UserOutlined, WalletOutlined,
+  ShoppingCartOutlined, SolutionOutlined, TeamOutlined, ToolOutlined, UserOutlined, WalletOutlined, QuestionCircleOutlined,
 } from "@ant-design/icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -23,6 +23,7 @@ import { AlertList } from "./Dashboard";
 import { useDebounced } from "./fields";
 import { roleName } from "./format";
 import { canCreate, MODULES, ROLES } from "./modules";
+import GuidedTour from "./GuidedTour";
 import RecordForm from "./RecordForm";
 import RecordPanel from "./RecordPanel";
 import { Empty, Status } from "./ui";
@@ -104,7 +105,7 @@ function Brand({ collapsed }: { collapsed?: boolean }) {
   useEffect(() => { getBrandingSettings().then((saved) => saved.branding_logo_url && setLogo(saved.branding_logo_url)).catch(() => undefined); }, []);
   const others = useApplications().filter((item) => item.key !== key);
   const name = applications[key].title;
-  return <div className="wk-brand">
+  return <div className="wk-brand" data-tour="brand">
     <Link to={`/${key}`} className="wk-logo" aria-label={`Western Pumps ${name}, dashboard`}><img src={logo} alt="" onError={() => setLogo(logoMark)} /></Link>
     {!collapsed && (context && others.length ? <Dropdown trigger={["click"]} menu={{ items: others.map((item) => ({ key: item.path, label: item.title })), onClick: (item) => navigate(item.key) }}><button type="button" className="wk-switch"><span><small>Application</small>{name}</span><DownOutlined aria-hidden /></button></Dropdown> : <div className="wk-switch"><span><small>Application</small>{name}</span></div>)}
   </div>;
@@ -175,11 +176,11 @@ function Bell() {
     {query.data?.items.length ? <AlertList items={query.data.items} onOpen={(item) => { setShown(false); if (!item.read) mark([item.key]); open(item.module, item.record_id, item.workspace); }} /> : <Empty>Nothing needs your attention</Empty>}
     {query.data && query.data.total > query.data.items.length && <p className="wk-list-note">Showing {query.data.items.length} of {query.data.total}</p>}</div>;
   return <Popover open={shown} onOpenChange={setShown} trigger="click" placement="bottomRight" arrow={false} overlayClassName="wk-bell-popover" content={body}>
-    <Button type="text" className="wk-tool" aria-label={`Notifications, ${query.data?.unread || 0} unread`} icon={<Badge count={query.data?.unread || 0} size="small" overflowCount={99}><BellOutlined /></Badge>} />
+    <Button type="text" className="wk-tool" data-tour="notifications" aria-label={`Notifications, ${query.data?.unread || 0} unread`} icon={<Badge count={query.data?.unread || 0} size="small" overflowCount={99}><BellOutlined /></Badge>} />
   </Popover>;
 }
 
-function AccountMenu({ name, role, workspace }: { name: string; role: string; workspace?: WorkspaceKey }) {
+function AccountMenu({ name, role, workspace, onTour, tourBlocked }: { name: string; role: string; workspace?: WorkspaceKey; onTour?: () => void; tourBlocked?: boolean }) {
   const { logout } = useAuth();
   const { isDarkMode, toggleTheme } = useThemeMode();
   const { installed, install, dialog } = useInstall();
@@ -189,6 +190,7 @@ function AccountMenu({ name, role, workspace }: { name: string; role: string; wo
     { type: "divider" },
     ...(workspace ? [{ key: `/${workspace}/my-tasks`, label: "My follow-ups" }, { key: `/${workspace}/my-hr`, label: "My HR" }] : [{ key: "/apps", label: "Applications" }]),
     { key: "/my-settings", label: "Profile and password" },
+    ...(onTour ? [{ key: "tour", label: "Take a guided tour", disabled: tourBlocked }] : []),
     { key: "/workspace-guide", label: "User guide" },
     { key: "theme", label: isDarkMode ? "Light theme" : "Dark theme" },
     ...(installed ? [] : [{ key: "install", label: "Install app" }]),
@@ -196,7 +198,8 @@ function AccountMenu({ name, role, workspace }: { name: string; role: string; wo
     { key: "logout", label: "Sign out" },
   ];
   return <><Dropdown trigger={["click"]} placement="bottomRight" menu={{ items, onClick: ({ key }) => {
-    if (key === "theme") toggleTheme();
+    if (key === "tour") onTour?.();
+    else if (key === "theme") toggleTheme();
     else if (key === "install") void install();
     else if (key === "logout") { logout(); navigate("/login"); }
     else navigate(key);
@@ -204,7 +207,8 @@ function AccountMenu({ name, role, workspace }: { name: string; role: string; wo
 }
 
 function Frame({ children }: { children: ReactNode }) {
-  const { context, key, role } = useWorkspace();
+  const { context, key, role, form, action } = useWorkspace();
+  const [tourRequested, setTourRequested] = useState(0);
   const screens = Grid.useBreakpoint();
   const { pathname } = useLocation();
   const narrow = screens.lg === false;
@@ -216,20 +220,23 @@ function Frame({ children }: { children: ReactNode }) {
   useEffect(() => { setDrawer(false); window.scrollTo(0, 0); }, [pathname]);
   return <div className={`wk-shell${collapsed ? " is-collapsed" : ""}`}>
     <a className="wk-skip" href="#wk-main">Skip to content</a>
-    {!narrow && <aside className="wk-rail"><Brand collapsed={collapsed} /><nav aria-label={`${applications[key].title} menu`}><Rail collapsed={collapsed} /></nav>
+    {!narrow && <aside className="wk-rail"><Brand collapsed={collapsed} /><nav data-tour="navigation" aria-label={`${applications[key].title} menu`}><Rail collapsed={collapsed} /></nav>
       <button type="button" className="wk-collapse" onClick={toggle} aria-label={collapsed ? "Expand menu" : "Collapse menu"}>{collapsed ? <MenuUnfoldOutlined /> : <><MenuFoldOutlined /> Collapse menu</>}</button></aside>}
-    {narrow && <Drawer open={drawer} onClose={() => setDrawer(false)} placement="left" width={286} closable={false} className="wk-rail-drawer" rootClassName="wk-nav-drawer"><Brand /><nav aria-label={`${applications[key].title} menu`}><Rail onNavigate={() => setDrawer(false)} /></nav></Drawer>}
+    {narrow && <Drawer open={drawer} onClose={() => setDrawer(false)} placement="left" width={286} closable={false} className="wk-rail-drawer" rootClassName="wk-nav-drawer"><Brand /><nav data-tour="navigation" aria-label={`${applications[key].title} menu`}><Rail onNavigate={() => setDrawer(false)} /></nav></Drawer>}
     <div className="wk-body">
       <header className="wk-top">
         {narrow && <Button type="text" className="wk-tool" aria-label="Open menu" icon={<MenuOutlined />} onClick={() => setDrawer(true)} />}
         {phone ? <strong className="wk-top-name">{applications[key].title}</strong> : <GlobalSearch />}
         <div className="wk-top-tools">
           {phone && <Button type="text" className="wk-tool" aria-label="Search all records" icon={<SearchOutlined />} onClick={() => setSearching(true)} />}
-          {!phone && <RegionSwitch />}<QuickCreate compact={narrow} /><Bell /><AccountMenu name={context?.user.name || ""} role={role} workspace={key} />
+          {!phone && <RegionSwitch />}<QuickCreate compact={narrow} /><Bell />
+          <Button data-tour="help" className="wk-tour-start" aria-label="Take a guided tour" title="Take a tour" icon={<QuestionCircleOutlined />} disabled={!context || Boolean(form || action)} onClick={() => setTourRequested((value) => value + 1)}>{phone ? null : "Take a tour"}</Button>
+          <AccountMenu name={context?.user.name || ""} role={role} workspace={key} onTour={() => setTourRequested((value) => value + 1)} tourBlocked={Boolean(form || action)} />
         </div>
       </header>
       {phone && <div className="wk-phone-region"><RegionSwitch /></div>}
       <AppNotices />
+      <GuidedTour requested={tourRequested} />
       <main id="wk-main" className="wk-main">{children}</main>
     </div>
     <Modal open={searching} onCancel={() => setSearching(false)} footer={null} title="Search all records" destroyOnHidden style={{ top: 16 }}><GlobalSearch autoFocus onOpen={() => setSearching(false)} /></Modal>

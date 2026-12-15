@@ -21,6 +21,13 @@ Use the company address issued by your administrator for real work. The local co
 
 Use the application switcher to move between permitted departments. The navigation rail groups related modules. Dashboard cards open the underlying records. Search finds permitted documents; Ctrl+K opens search. Use the region selector to focus a view. Phone navigation opens from the menu button. My settings contains your password and preferences. Help / Guide opens these instructions.
 
+### Take an interactive tour
+
+1. Open a workspace and choose Take a tour in the top bar, or Take a guided tour in your account menu. A first-visit welcome prompt also offers Start guided tour.
+2. Use Next and Back to follow your permitted screens and read the daily responsibilities. The tour opens list and personal-service pages; you perform the actual work after the tour.
+3. Close the tour whenever needed, or select Finish tour on the final step. The welcome preference is stored for your account, role and workspace in this browser. Replay it at any time from the top bar.
+4. Finish or close open forms before starting the tour so your unsaved work is protected. On a phone, use the question-mark tour button. If a feature is unavailable to your account, its tour step is omitted.
+
 ### What a saved record means
 
 A saved record has an ID and an audit history. Draft or submitted records are not automatically approved, paid, received or completed. Read the status ribbon and next-action guidance. An operation that reports a conflict or permission error has not completed; refresh and resolve the underlying issue before trying again.

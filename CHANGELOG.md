@@ -1,5 +1,12 @@
 # Changelog
 
+## Guided workspace tours - 15 December 2026
+
+- Add replayable, role-aware tours from the workspace top bar and account menu.
+- Explain the permitted daily workflow for each department and personal HR services for staff.
+- Add a dismissible first-visit prompt, account/workspace-specific preferences and keyboard controls.
+- Protect open forms and keep tour navigation separate from business submissions; update the complete guide.
+
 ## HR services, Kenyan payroll and complete guide - 15 December 2026
 
 - Add a combined HR/director role while preserving independent approvals and administrator-only settings.

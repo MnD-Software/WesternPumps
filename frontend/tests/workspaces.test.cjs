@@ -82,3 +82,31 @@ test("combined HR director receives department access without administrator page
  for (const page of ["hr", "executive", "crm", "erp"]) assert.equal(access.canAccessPage("hr_director", page), true);
  for (const page of ["users", "field"]) assert.equal(access.canAccessPage("hr_director", page), false);
 });
+
+const tours = load('erp/tourSteps.ts');
+test('technician tours show assigned work and personal HR without department management', () => {
+ const steps = tours.buildTour({ role: 'technician', modules: ['projects', 'permits', 'checklist', 'expenses'], views: [], reports: [] }, 'field', 'Field Operations');
+ const paths = steps.filter(s => s.path).map(s => s.path);
+ assert.ok(paths.includes('/field/projects'));
+ assert.ok(paths.includes('/field/permits'));
+ assert.ok(paths.includes('/field/my-hr'));
+ assert.ok(!paths.some(p => /payroll|personnel|hr-services|approvals|reports/.test(p)));
+});
+test('tour routes use server permissions and stay within the current workspace', () => {
+ const context = { role: 'store_manager', modules: ['dispatches'], views: ['stock-planning', 'procurement-tracker'], reports: [] };
+ const steps = tours.buildTour(context, 'erp', 'ERP');
+ const allowed = new Set(['/erp/dispatches', '/erp/stock-planning', '/erp/procurement-tracker', '/erp/my-hr']);
+ for (const step of steps) if (step.path) assert.ok(allowed.has(step.path), step.path);
+ assert.equal(new Set(steps.map(s => s.id)).size, steps.length);
+});
+test('combined HR director tours include permitted HR duties without system administration', () => {
+ const steps = tours.buildTour({ role: 'hr_director', modules: ['hr-requests'], views: ['people', 'hr-services', 'hr-work', 'payroll'], reports: [{}] }, 'hr', 'HR');
+ assert.ok(steps.some(s => s.path === '/hr/payroll'));
+ assert.ok(steps.some(s => s.path === '/hr/hr-services'));
+ assert.ok(steps.some(s => s.path === '/hr/reports'));
+ assert.ok(!steps.some(s => /users|region-access|setup/.test(s.path || '')));
+});
+test('tour preferences are isolated by account, duties and workspace', () => {
+ const keys = [tours.tourStorageKey(1,'hr_director','hr'),tours.tourStorageKey(2,'hr_director','hr'),tours.tourStorageKey(1,'hr_director','erp'),tours.tourStorageKey(1,'hr_officer','hr')];
+ assert.equal(new Set(keys).size, 4);
+});

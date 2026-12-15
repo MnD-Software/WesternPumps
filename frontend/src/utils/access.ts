@@ -1,3 +1,4 @@
+import { roleMatches } from "./roles";
 import type { UserRole } from "../api/types";
 import { applications, isWorkspace, roleHome } from "./workspaces";
 
@@ -81,6 +82,7 @@ const ACCESS_RULES: Record<AppPageKey, UserRole[]> = {
 export function normalizeRole(role: string | null | undefined): UserRole {
   const raw = (role || "technician").toLowerCase();
   if (ERP_ROLES.includes(raw as UserRole)) return raw as UserRole;
+  if (raw === "hr_director") return "hr_director";
   if (raw === "staff") return "staff";
   if (raw === "lead_technician") return "lead_technician";
   if (raw === "store_manager") return "store_manager";
@@ -94,9 +96,9 @@ export function normalizeRole(role: string | null | undefined): UserRole {
 }
 
 export function canAccessPage(role: string | null | undefined, page: AppPageKey): boolean {
-  if (isWorkspace(page)) return applications[page].roles.includes((role || "").toLowerCase());
-  if (page === "my_settings" && ERP_ROLES.includes(normalizeRole(role))) return true;
-  return (ACCESS_RULES[page] as UserRole[]).includes(normalizeRole(role));
+  if (isWorkspace(page)) return roleMatches((role || "").toLowerCase(), applications[page].roles);
+  if (page === "my_settings" && roleMatches(normalizeRole(role), ERP_ROLES)) return true;
+  return roleMatches(normalizeRole(role), ACCESS_RULES[page] as UserRole[]);
 }
 
 export function allowedLandingPages(role: string | null | undefined): string[] {

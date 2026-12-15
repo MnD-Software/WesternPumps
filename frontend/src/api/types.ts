@@ -3,7 +3,7 @@ export type Token = {
   token_type: "bearer";
 };
 
-export type UserRole = "admin" | "technician" | "lead_technician" | "store_manager" | "manager" | "approver" | "finance" | "staff" | "rider" | "driver" | "managing_director" | "contracts" | "regional_manager" | "procurement" | "hr_officer" | "hr_manager" | "hsseq" | "projects" | "yard" | "user_support" | "audit_reviewer";
+export type UserRole = "hr_director" | "admin" | "technician" | "lead_technician" | "store_manager" | "manager" | "approver" | "finance" | "staff" | "rider" | "driver" | "managing_director" | "contracts" | "regional_manager" | "procurement" | "hr_officer" | "hr_manager" | "hsseq" | "projects" | "yard" | "user_support" | "audit_reviewer";
 
 export type User = {
   id: number;

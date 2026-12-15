@@ -4,6 +4,12 @@ This folder documents product scope, architecture, and developer workflows for W
 
 ## Index
 
+- [HR services and payroll](hr-services-payroll.md) - combined HR/director duties, employee privacy, payroll rules and setup boundaries
+
+- [Complete system user guide](complete-user-guide.md) - all modules, role workflows, employee services and Kenyan payroll
+- [Printable user guide](Western_Pumps_Workspace_User_Guide.pdf) - downloadable PDF
+
+
 - `docs/module-access.md` - application roles, new-feature access and private company-user seeding
 
 - `docs/erp-workspace-patterns.md` - kanban, next-contact tasks, document connections, buying-cycle tracker and role workbenches

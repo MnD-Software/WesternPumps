@@ -27,11 +27,12 @@ from app.config import settings
 from app.db import Base, SessionLocal, database_url, engine, ensure_schema
 from app.deps import require_roles
 from app.models import User
-from app import erp_models, erp_events  # register additive ERP tables and stock depletion hooks
+from app import hr_models, erp_models, erp_events  # register additive ERP tables and stock depletion hooks
 from app.routers import erp
 from app.routers import erp_advanced
 from app.routers import erp_operations
 from app.routers import erp_experience
+from app.routers import hr
 from app.security import get_password_hash
 from app.routers import admin_settings, ai_assistant, assistant, auth, audit, categories, customers, deliveries, imports, integrations, inventory_science, jobs, locations, operations, parts, platform_ops, realtime, reports, reports_v2, requests, stock, suppliers, users, workflow
 
@@ -418,10 +419,15 @@ def create_app() -> FastAPI:
     app.include_router(integrations.router)
     app.include_router(platform_ops.router)
     app.include_router(operations.router)
+    from app.access_roles import expand_roles
+    from app import erp_reports
+    erp.READERS.update({name: (model, expand_roles(roles)) for name, (model, roles) in erp.READERS.items()})
+    erp_reports.CATALOGUE.update({name: (title, expand_roles(roles), dates) for name, (title, roles, dates) in erp_reports.CATALOGUE.items()})
     app.include_router(erp.router)
     app.include_router(erp_advanced.router)
     app.include_router(erp_operations.router)
     app.include_router(erp_experience.router)
+    app.include_router(hr.router)
     app.include_router(inventory_science.router)
     app.include_router(ai_assistant.router)
     app.include_router(audit.router)

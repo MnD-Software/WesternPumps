@@ -1,3 +1,4 @@
+import { roleMatches } from "../utils/roles";
 /** What each module shows and asks for. The API enforces the same rules; this
  * file decides only which controls are worth offering. */
 export type ColumnKind = "text" | "ref" | "money" | "number" | "percent" | "date" | "time" | "status" | "flag";
@@ -312,4 +313,4 @@ export const MODULES: Record<string, Module> = {
 
 export const CUSTOMER_FIELDS: Field[] = [regionField, { name: "name", label: "Company name" }, { name: "contact_name", label: "Main contact" }, { name: "phone", label: "Phone", optional: true }, { name: "email", label: "Email", optional: true }, { name: "address", label: "Address", type: "area", optional: true }];
 
-export const canCreate = (role: string, kind: string) => Boolean(MODULES[kind]?.writers.includes(role) && MODULES[kind].fields.length);
+export const canCreate = (role: string, kind: string) => Boolean(roleMatches(role, MODULES[kind]?.writers || []) && MODULES[kind].fields.length);

@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import select, func, or_
 from sqlalchemy.orm import Session
+from app.access_roles import role_matches
 from app.db import get_db
 from app.deps import get_current_user
 from app.models import User, Customer, PurchaseOrder, GoodsReceipt
@@ -107,7 +108,7 @@ def connections(kind: str,record_id: int,db: Session=Depends(get_db),user: User=
         if row.project_id: add("projects","Project",m.Project.id==row.project_id)
         if row.purchase_order_id:
             add("supplier-bills","Supplier invoices",m.SupplierBill.purchase_order_id==row.purchase_order_id)
-            if user.role in {"admin","manager","finance","procurement","store_manager","managing_director"}:
+            if role_matches(user.role, {"admin","manager","finance","procurement","store_manager","managing_director"}):
                 order=e.reference(db,user,PurchaseOrder,row.purchase_order_id)
                 groups.append({"kind":"purchase-orders","label":"Purchase order","count":1,"records":[{"id":order.id,"title":f"PO-{order.id:06d}","status":order.status.value,"workspace":"erp"}]})
     elif kind=="supplier-bills":

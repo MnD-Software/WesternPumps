@@ -12,6 +12,7 @@ from sqlalchemy import select
 
 from app import erp_advanced_models as a, erp_models as m
 from app.erp_operations_models import ApprovalDecision, ApprovalRule
+from app.access_roles import role_matches, expand_roles
 from app.models import PurchaseOrderLine
 
 PENDING = {"Pending Approval", "Pending Director"}
@@ -118,7 +119,7 @@ def authorize(db, user, kind, row):
     if row.status not in PENDING:
         raise HTTPException(409, "This record is not awaiting approval")
     wait = waiting(db, kind, [row])[row.id]
-    if user.role not in {wait.step.role, "admin"}:
+    if not role_matches(user.role, {wait.step.role, "admin"}):
         raise HTTPException(403, f"This step needs {wait.step.role.replace('_', ' ')} approval")
     if row.created_by == user.id:
         raise HTTPException(403, "Approval requires someone other than the person who created the record")
@@ -152,7 +153,7 @@ def record(db, user, kind, row, step, payload, amount=None, force_director=False
 
 def approvers(kind):
     """Roles that can hold a step for this module."""
-    return {"admin", SINGLE[kind]} if kind in SINGLE else {"admin", *APPROVER_ROLES[kind]}
+    return expand_roles({"admin", SINGLE[kind]} if kind in SINGLE else {"admin", *APPROVER_ROLES[kind]})
 
 
 def record_single(db, user, kind, row, payload, amount=None):
@@ -167,7 +168,7 @@ def required_role(db, kind, row):
 def decidable(db, user, kind, rows):
     """The records this user may decide now, each with what it is waiting for."""
     found = waiting(db, kind, rows)
-    return [(row, found[row.id]) for row in rows if row.id in found and user.role in {found[row.id].step.role, "admin"}
+    return [(row, found[row.id]) for row in rows if row.id in found and role_matches(user.role, {found[row.id].step.role, "admin"})
             and user.id not in {row.created_by, found[row.id].subject, *found[row.id].signed}]
 
 

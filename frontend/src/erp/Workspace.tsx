@@ -1,3 +1,4 @@
+import { EmployeeServicesPage, PeoplePage, HRServicesPage, HRWorkPage, HRAttendancePage, HRNoticesPage, PayrollPage } from "./HR";
 /** Turns an address such as /erp/projects/12 into a page. */
 import { Component, useEffect, type ComponentType, type ReactNode } from "react";
 import { Button, Skeleton } from "antd";
@@ -16,10 +17,11 @@ import { ContractPage, CustomerPage, CustomersPage, GatePage, ProjectPage } from
 import WorkspaceShell from "./Shell";
 
 const PAGES: Record<string, { title: string; page: ComponentType }> = {
+  people: { title: "People & employment", page: PeoplePage }, "hr-services": { title: "HR service desk", page: HRServicesPage }, "hr-work": { title: "HR lifecycle", page: HRWorkPage }, "hr-attendance": { title: "Staff attendance", page: HRAttendancePage }, "hr-notices": { title: "Policies & notices", page: HRNoticesPage }, payroll: { title: "Kenyan payroll", page: PayrollPage },
   "procurement-tracker": { title: "Procurement tracker", page: ProcurementTracker },
   "stock-planning": { title: "Replenishment planning", page: StockPlanningPage }, "company-readiness": { title: "Company data readiness", page: CompanyReadinessPage },
   "": { title: "Dashboard", page: Dashboard }, approvals: { title: "Approvals", page: ApprovalsPage }, reports: { title: "Reports", page: ReportsPage }, customers: { title: "Customers", page: CustomersPage },
-  "purchase-orders": { title: "Purchase orders", page: PurchaseOrdersPage }, "financial-sign-off": { title: "Financial sign-off", page: ClosureQueuePage }, "my-hr": { title: "My HR", page: MyHrPage }, "my-tasks": { title: "My follow-ups", page: MyTasksPage },
+  "purchase-orders": { title: "Purchase orders", page: PurchaseOrdersPage }, "financial-sign-off": { title: "Financial sign-off", page: ClosureQueuePage }, "my-hr": { title: "My HR services", page: EmployeeServicesPage }, "my-tasks": { title: "My follow-ups", page: MyTasksPage },
   setup: { title: "Company setup", page: SetupPage }, "approval-rules": { title: "Approval rules", page: ApprovalRulesPage }, "region-access": { title: "Regional access", page: RegionAccessPage }, support: { title: "Account helpdesk", page: SupportPage },
   "permission-matrix": { title: "Permission matrix", page: PermissionMatrixPage }, "system-health": { title: "System health", page: SystemHealthPage },
 };

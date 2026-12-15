@@ -118,3 +118,22 @@ def test_failed_profile_activation_does_not_partially_rename_accounts(env, tmp_p
     with session() as db:
         user = db.scalar(select(User).where(User.full_name == "SOURCE TECHNICIAN"))
         assert not user.is_active and user.email.endswith("@pending.example.com")
+
+
+def test_approved_hr_director_upgrade_preserves_password_and_creates_employee_service_profile(env, tmp_path):
+    from app.erp_models import Employee
+    session = prepare(env)
+    path = roster(tmp_path)
+    apply_company_users(session, path, "Synthetic-123!")
+    before = path.read_text(encoding="utf-8")
+    path.write_text(before.replace("hr_officer", "hr_director"), encoding="utf-8")
+    with session() as db:
+        user = db.scalar(select(User).where(User.email == "people@example.com"))
+        old_hash = user.password_hash
+        user_id = user.id
+    apply_company_users(session, path)
+    with session() as db:
+        assert db.get(User, user_id).role == "hr_director"
+        assert db.get(User, user_id).password_hash == old_hash
+        profile = db.scalar(select(Employee).where(Employee.user_id == user_id))
+        assert profile.active and profile.name == "People Coordinator" and profile.leave_balance == 0

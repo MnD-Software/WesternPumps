@@ -5,6 +5,7 @@ from decimal import Decimal
 
 from sqlalchemy import select
 
+from app.access_roles import expand_roles
 from app import erp_advanced_models as a, erp_models as m
 
 # Each application lists its modules in the groups shown in the navigation rail.
@@ -58,10 +59,17 @@ WORKSPACES = {
         "reports": ["daily-projects", "technician-utilization"], "approvals": []},
 }
 for _config in WORKSPACES.values():
+    _config["roles"] = expand_roles(_config["roles"])
     _config["modules"] = [name for _, names in _config["groups"] for name in names]
 
 # Pages other than module lists: the applications that show them and the roles their data is for.
 VIEWS = {
+    "people": ({"hr"}, {"admin", "hr_officer", "hr_manager"}),
+    "hr-services": ({"hr"}, {"admin", "hr_officer", "hr_manager"}),
+    "hr-work": ({"hr"}, {"admin", "hr_officer", "hr_manager"}),
+    "hr-attendance": ({"hr"}, {"admin", "hr_officer", "hr_manager"}),
+    "hr-notices": ({"hr"}, {"admin", "hr_officer", "hr_manager"}),
+    "payroll": ({"hr", "erp", "executive"}, {"admin", "hr_officer", "hr_manager", "finance", "managing_director"}),
     "procurement-tracker": ({"erp"}, {"admin", "finance", "procurement", "store_manager", "projects", "managing_director"}),
     "stock-planning": ({"erp"}, {"admin", "store_manager", "procurement", "finance", "manager", "managing_director", "audit_reviewer"}),
     "company-readiness": ({"erp"}, {"admin", "store_manager", "procurement", "finance", "manager", "managing_director", "audit_reviewer"}),
@@ -76,6 +84,7 @@ VIEWS = {
     "system-health": ({"erp"}, {"admin", "audit_reviewer"}),
 }
 
+VIEWS = {name: (apps, expand_roles(roles)) for name, (apps, roles) in VIEWS.items()}
 
 def workspace_for(user, key):
     from app.routers.erp import fail

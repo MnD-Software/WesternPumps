@@ -1,3 +1,4 @@
+import { roleMatches } from "../utils/roles";
 import { useEffect } from "react";
 import { Alert, Button, Form, Modal } from "antd";
 import { erp, type ErpRow } from "../api/erp";
@@ -130,7 +131,7 @@ const quoteLine = (line: Record<string, any>) => ({ type: line.part_id ? "item" 
 
 export const DECISION: Action = { key: "decision", label: "Review", roles: [], decision: true, primary: true, title: "Review and decide" };
 
-export const actionsFor = (kind: string, row: ErpRow, role: string) => (ACTIONS[kind] || []).filter((action) => action.roles.includes(role) && (!action.when || action.when(row)));
+export const actionsFor = (kind: string, row: ErpRow, role: string) => (ACTIONS[kind] || []).filter((action) => roleMatches(role, action.roles) && (!action.when || action.when(row)));
 
 export function useRunAction() {
   const workspace = useWorkspace();

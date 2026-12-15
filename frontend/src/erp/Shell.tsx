@@ -38,6 +38,7 @@ const HUB_ICONS: Record<string, ReactNode> = {
 };
 /** Pages that sit beside modules of the same kind. */
 const VIEW_HUBS: Record<string, { hub: string; label: string }> = {
+  people: { hub: "People", label: "People & employment" }, "hr-services": { hub: "People", label: "HR service desk" }, "hr-work": { hub: "People", label: "HR lifecycle" }, "hr-attendance": { hub: "People", label: "Staff attendance" }, "hr-notices": { hub: "People", label: "Policies & notices" }, payroll: { hub: "Finance", label: "Kenyan payroll" },
   "procurement-tracker": { hub: "Procurement", label: "Procurement tracker" },
   "stock-planning": { hub: "Warehouse & spares", label: "Replenishment planning" }, "company-readiness": { hub: "System", label: "Company data readiness" },
   "purchase-orders": { hub: "Procurement", label: "Purchase orders" }, "financial-sign-off": { hub: "Project completion", label: "Financial sign-off" },
@@ -59,7 +60,8 @@ function useHubs(): Hub[] {
     const hubs = new Map<string, Hub["items"]>(context.navigation.map((group) => [group.title, group.modules.map((kind) => ({ path: `/${key}/${kind}`, label: MODULES[kind].label }))]));
     const add = (hub: string, item: Hub["items"][number]) => hubs.set(hub, [...(hubs.get(hub) || []), item]);
     if (key === "erp") INVENTORY.filter(([page]) => canAccessPage(role, page)).forEach(([, path, label]) => add("Juja inventory", { path, label }));
-    if (key === "field") [["my-tasks", "My follow-ups"], ["my-hr", "My HR"]].forEach(([view, label]) => add("My work", { path: `/${key}/${view}`, label }));
+    add(key === "field" ? "My work" : "Employee services", { path: `/${key}/my-hr`, label: "My HR services" });
+    if (key === "field") add("My work", { path: `/${key}/my-tasks`, label: "My follow-ups" });
     context.views.filter((view) => VIEW_HUBS[view]).forEach((view) => add(VIEW_HUBS[view].hub, { path: `/${key}/${view}`, label: VIEW_HUBS[view].label }));
     if (key === "erp" || key === "executive") {
       if (role === "admin" && key === "erp") add("System", { path: "/users", label: "Users" });

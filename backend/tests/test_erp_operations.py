@@ -679,7 +679,8 @@ def test_approval_inbox_names_the_module_even_for_hr_requests(env):
 def test_every_page_offered_to_a_role_opens_for_it(env):
     from app.erp_workspaces import VIEWS, WORKSPACES
     _, _, engine, _ = env
-    reads = {"approvals": "approvals?workspace={}", "financial-sign-off": "hr/project-closures", "setup": "organization", "support": "support/users"}
+    reads = {"approvals": "approvals?workspace={}", "financial-sign-off": "hr/project-closures", "setup": "organization", "support": "support/users",
+             "people": "people/overview", "hr-services": "people/services", "hr-work": "people/work", "hr-attendance": "people/attendance", "hr-notices": "people/notices", "payroll": "people/payroll"}
     roles = sorted(set().union(*(x["roles"] for x in WORKSPACES.values())))
     for number, role in enumerate(roles, 50):
         add_user(engine, number, role)

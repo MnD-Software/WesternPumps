@@ -23,13 +23,16 @@ from app import erp_approvals, erp_documents, erp_reports, erp_storage
 from app.erp_labels import document_no, labels_for, with_labels
 from app.erp_operations_models import ChecklistItem, GateException, GateScan
 from app.erp_reports import REPORTS, invoice_positions
+from app.access_roles import expand_roles
 from app.erp_stock import consume_contract_reservation, regional_store_ids, warehouse_on_hand
 
 router = APIRouter(prefix="/api/erp", tags=["CRM & ERP"])
 CENTRAL = {"admin", "managing_director", "manager", "finance", "hr_officer", "hr_manager", "hsseq", "store_manager", "procurement", "yard", "audit_reviewer", "user_support"}
+CENTRAL = expand_roles(CENTRAL)
 SALES = {"admin", "manager", "contracts", "regional_manager"}
 FINANCE = {"admin", "finance"}
 HR = {"admin", "hr_officer", "hr_manager"}
+HR = expand_roles(HR)
 PROJECTS = {"admin", "manager", "projects", "lead_technician", "technician"}
 READERS = {
     "accounts": (m.CommercialAccount, SALES | FINANCE | {"managing_director"}),
@@ -66,7 +69,7 @@ def fail(message, code=422):
 
 
 def permit_role(user, roles):
-    if user.role not in roles:
+    if user.role not in expand_roles(roles):
         fail("Access denied", 403)
 
 

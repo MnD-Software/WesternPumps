@@ -16,7 +16,7 @@ def apply_company_users(session, roster, initial_password=None):
     from app.routers.imports import _clean_person_name, canonical_region
     from app.security import get_password_hash
 
-    allowed_roles = {"technician", "lead_technician", "hr_officer", "hr_manager", "managing_director"}
+    allowed_roles = {"technician", "lead_technician", "hr_officer", "hr_manager", "managing_director", "hr_director"}
     with Path(roster).open(encoding="utf-8-sig", newline="") as handle:
         rows = list(csv.DictReader(handle))
     if not rows:
@@ -47,7 +47,7 @@ def apply_company_users(session, roster, initial_password=None):
                 if len(matches) > 1:
                     raise ValueError("The roster name matches multiple existing users")
                 user = matches[0] if matches else None
-            if user is not None and (user.tenant_id != tid or user.role != role):
+            if user is not None and (user.tenant_id != tid or user.role != role and not (user.role in {"hr_officer", "hr_manager"} and role == "hr_director")):
                 raise ValueError("A roster identity conflicts with another tenant or role")
             if user is not None and user.id in claimed:
                 raise ValueError("Two roster rows resolve to the same account")
@@ -67,11 +67,11 @@ def apply_company_users(session, roster, initial_password=None):
             activate = user is None or not user.is_active
             if activate and not initial_password:
                 raise ValueError("Set COMPANY_USER_INITIAL_PASSWORD to activate new company accounts")
-            before = None if user is None else (user.email, user.full_name, user.is_active, user.region)
+            before = None if user is None else (user.email, user.full_name, user.is_active, user.region, user.role)
             if user is None:
                 user = User(tenant_id=tid, email=email, full_name=name, role=role)
                 db.add(user)
-            user.email, user.full_name, user.is_active = email, name, True
+            user.email, user.full_name, user.is_active, user.role = email, name, True, role
             if activate:
                 user.password_hash = get_password_hash(initial_password)
                 user.must_change_password = True
@@ -81,15 +81,23 @@ def apply_company_users(session, roster, initial_password=None):
             claimed.add(user.id)
             employee = db.scalar(select(Employee).where(Employee.tenant_id == tid, Employee.user_id == user.id))
             employee_changed = employee is not None and (employee.name != name or not employee.active)
+            if employee is None:
+                # A linked profile enables employee services. Entitlements and pay
+                # still need approved company inputs; zero does not allocate leave.
+                employee = Employee(tenant_id=tid, region=user.region or "Nairobi Kiambu", created_by=actor.id,
+                                    user_id=user.id, name=name, job_title="Technician" if role in {"technician", "lead_technician"} else "HR & Administration" if role.startswith("hr_") else "Managing Director",
+                                    emergency_contact="", leave_balance=0, active=True)
+                db.add(employee)
+                employee_changed = True
             if employee is not None:
                 employee.name, employee.active = name, True
-            if before != (user.email, user.full_name, user.is_active, user.region) or employee_changed:
+            if before != (user.email, user.full_name, user.is_active, user.region, user.role) or employee_changed:
                 changed += 1
                 log_audit(db, actor, "company_roster", "user", user.id, {"source": Path(roster).name, "role": role})
         covered = {row["role"] for row in rows}
         if covered & {"technician", "lead_technician"}:
             covered |= {"technician", "lead_technician"}
-        if covered & {"hr_officer", "hr_manager"}:
+        if covered & {"hr_officer", "hr_manager", "hr_director"}:
             covered |= {"hr_officer", "hr_manager"}
         for user in users:
             if user.id not in claimed and user.role in covered and user.email.endswith("@demo.example.com") and user.is_active:

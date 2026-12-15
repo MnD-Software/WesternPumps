@@ -174,6 +174,7 @@ export default function NavBar({ onAction }: Props) {
         canAccessPage(role, "inventory_guide")
           ? { key: "/inventory-guide", label: <span className="app-menu-label">Inventory Guide</span>, title: "Inventory Guide", icon: navIcon(<SchoolIcon />) }
           : null,
+        { key: "/my-hr", label: <span className="app-menu-label">My HR services</span>, title: "My HR services", icon: navIcon(<AccountCircleIcon />) },
         canAccessPage(role, "my_settings")
           ? { key: "/my-settings", label: <span className="app-menu-label">My Settings</span>, title: "My Settings", icon: navIcon(<AccountCircleIcon />) }
           : null

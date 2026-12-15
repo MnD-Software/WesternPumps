@@ -13,8 +13,9 @@ function load(file, imports = {}) {
   }});
   return module.exports;
 }
-const workspaces = load('utils/workspaces.ts');
-const access = load('utils/access.ts', { './workspaces': workspaces });
+const roles = load('utils/roles.ts');
+const workspaces = load('utils/workspaces.ts', { './roles': roles });
+const access = load('utils/access.ts', { './workspaces': workspaces, './roles': roles });
 
 test('typed addresses stay inside the current department and permitted views', () => {
   const hr = { modules: ['employees', 'hr-requests'], views: ['approvals'], reports: ['hr-summary'] };
@@ -75,4 +76,9 @@ test('saved views reject corrupt storage and stay scoped to an account and modul
   assert.notEqual(savedViews.viewStorageKey(1, 'crm', 'leads'), savedViews.viewStorageKey(1, 'erp', 'invoices'));
   for (const value of ['-1', 'Infinity', '1.2', 'broken', null]) assert.equal(savedViews.listPage(value), 1);
   assert.equal(savedViews.listPage('3'), 3);
+});
+
+test("combined HR director receives department access without administrator pages", () => {
+ for (const page of ["hr", "executive", "crm", "erp"]) assert.equal(access.canAccessPage("hr_director", page), true);
+ for (const page of ["users", "field"]) assert.equal(access.canAccessPage("hr_director", page), false);
 });

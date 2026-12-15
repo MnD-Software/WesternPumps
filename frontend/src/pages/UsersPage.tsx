@@ -31,6 +31,7 @@ const ROLE_OPTIONS: Array<{ value: UserRole; label: string }> = [
   { value: "contracts", label: "Contracts & CRM (assigned region)" },
   { value: "regional_manager", label: "Regional Manager" },
   { value: "procurement", label: "Procurement Officer" },
+  { value: "hr_director", label: "HR & Director" },
   { value: "hr_officer", label: "HR & Compliance Officer" },
   { value: "hr_manager", label: "HR / Admin Manager" },
   { value: "hsseq", label: "HSSEQ Officer" },

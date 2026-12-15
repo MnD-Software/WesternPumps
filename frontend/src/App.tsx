@@ -30,6 +30,7 @@ const ApplicationsPage = lazy(() => import("./pages/ApplicationsPage"));
 const Workspace = lazy(() => import("./erp/Workspace"));
 const WorkspaceShell = lazy(() => import("./erp/Shell"));
 const SimpleShell = lazy(() => import("./erp/Shell").then((shell) => ({ default: shell.SimpleShell })));
+const EmployeeServicesPage = lazy(() => import("./erp/HR").then((module) => ({ default: module.EmployeeServicesPage })));
 const WorkspaceGuidePage = lazy(() => import("./pages/WorkspaceGuidePage"));
 const OperationsPage = lazy(() => import("./pages/OperationsPage"));
 const SuppliersPage = lazy(() => import("./pages/SuppliersPage"));
@@ -376,6 +377,7 @@ const [drawerOpen, setDrawerOpen] = useState(false);
           variants={pageVariants}
         >
           <Routes location={location}>
+          <Route path="/my-hr" element={<Protected><EmployeeServicesPage /></Protected>} />
           <Route path="/workspace-guide" element={<Protected><WorkspaceGuidePage /></Protected>} />
           <Route path="/apps" element={<Protected><ApplicationsPage /></Protected>} />
           <Route path="/" element={<Navigate to={defaultHome} replace />} />

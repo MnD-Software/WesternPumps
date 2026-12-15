@@ -33,7 +33,7 @@ export const pretty = (name: string) => {
 };
 
 const ROLE_NAMES: Record<string, string> = {
-  admin: "Administrator", managing_director: "Managing Director", hr_officer: "HR officer", hr_manager: "HR manager", hsseq: "HSSEQ officer",
+  hr_director: "HR & Director", admin: "Administrator", managing_director: "Managing Director", hr_officer: "HR officer", hr_manager: "HR manager", hsseq: "HSSEQ officer",
   contracts: "Contracts officer", projects: "Projects officer", yard: "Yard officer", store_manager: "Storekeeper",
 };
 export const roleName = (role: string | null | undefined) => (role ? ROLE_NAMES[role] || pretty(role) : EMPTY);

@@ -160,7 +160,8 @@ def require_roles(*roles: str):
                 return current_user
         if role == "admin":
             return current_user
-        if role not in roles:
+        from app.access_roles import role_matches
+        if not role_matches(role, roles):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
         return current_user
 

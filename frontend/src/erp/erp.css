@@ -425,3 +425,17 @@ p.wk-record-line { margin: 0 0 12px; }
   .wk-buying-cycle > .anticon { transform:rotate(90deg); }
   .wk-document-flow { padding:12px; }
 }
+/* Personnel and employee services retain the original workspace theme. */
+.hr-form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 20px; }
+.hr-form-grid .hr-wide { grid-column: 1 / -1; }
+.hr-metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; margin-bottom: 20px; }
+.hr-value { font-size: 2rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+.hr-message { white-space: pre-wrap; overflow-wrap: anywhere; margin-block: 20px; }
+.hr-notices { display: grid; gap: 18px; }
+.hr-ready { color: var(--accent); font-size: 12px; }
+.hr-missing { color: var(--text-3); font-size: 12px; }
+.wk-workflow-ribbon { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.wk-workflow-ribbon span { border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; color: var(--text-3); }
+.wk-workflow-ribbon .is-current { background: var(--pill-sky-bg); color: var(--accent); border-color: var(--accent); }
+@media (max-width: 900px) { .hr-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 600px) { .hr-form-grid { grid-template-columns: minmax(0,1fr); } .hr-metrics { gap: 10px; } .hr-value { font-size: 1.6rem; } }

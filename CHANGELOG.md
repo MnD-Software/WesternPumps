@@ -1,5 +1,13 @@
 # Changelog
 
+## HR services, Kenyan payroll and complete guide - 15 December 2026
+
+- Add a combined HR/director role while preserving independent approvals and administrator-only settings.
+- Add personnel files, employee service requests, attendance, private documents, notices and HR lifecycle workflows.
+- Add verified 2026 Kenyan monthly statutory payroll, effective salary assignments, independent approvals, private payslips and payment/remittance evidence.
+- Link every approved company user to employee services without inventing salaries or leave entitlements.
+- Replace the short guide with a complete searchable and printable system guide covering departmental and legacy features.
+
 ## Approved company-user seeds - 15 December 2026
 
 - Load an owner-supplied private user roster when creating or reopening the company preview.

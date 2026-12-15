@@ -17,7 +17,7 @@ NOW_NULLABLE = [("erp_cost_centres", "project_id"), ("erp_expenses", "project_id
 
 
 def erp_tables():
-    from app import erp_advanced_models, erp_models, erp_operations_models  # noqa: F401 - register metadata
+    from app import hr_models, erp_advanced_models, erp_models, erp_operations_models  # noqa: F401 - register metadata
     return [table for table in Base.metadata.sorted_tables if table.name.startswith("erp_")]
 
 

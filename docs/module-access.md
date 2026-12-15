@@ -4,19 +4,19 @@ Access comes from the account role and source-backed region/assignment scope. Ha
 
 | Application | Roles that can open it |
 |---|---|
-| Executive | Administrator, Managing Director, Manager |
-| CRM | Administrator, Managing Director, Manager, Contracts Officer, Regional Manager |
-| ERP | Administrator, Managing Director, Manager, Finance, Store Manager, Procurement, Projects, HSSEQ, Yard, User Support, Audit Reviewer |
-| HR & Administration | Administrator, HR Officer, HR Manager |
+| Executive | Administrator, Managing Director, Manager, HR & Director |
+| CRM | Administrator, Managing Director, Manager, Contracts Officer, Regional Manager, HR & Director |
+| ERP | Administrator, Managing Director, Manager, Finance, Store Manager, Procurement, Projects, HSSEQ, Yard, User Support, Audit Reviewer, HR & Director |
+| HR & Administration | Administrator, HR Officer, HR Manager, HR & Director |
 | Field Operations | Administrator, Manager, Projects, Lead Technician, Technician |
 
-Each application then filters modules, reports and actions by role. Regional and assigned-record restrictions continue to apply. The director does not receive HR access merely by having executive access.
+Each application then filters modules, reports and actions by role. Regional and assigned-record restrictions continue to apply. The director does not receive HR access merely by having executive access. The explicitly assigned HR & Director role combines HR Officer, HR Manager and Managing Director duties without system administration privileges.
 
 ## New workspace features
 
 | Feature | Access |
 |---|---|
-| CRM opportunity kanban and scheduled sales follow-ups | Administrator, Manager, Contracts Officer, Regional Manager |
+| CRM opportunity kanban and scheduled sales follow-ups | Administrator, Manager, Contracts Officer, Regional Manager, HR & Director |
 | Connected procurement tracker | Administrator, Managing Director, Finance, Store Manager, Procurement, Projects |
 | Stock planning | Administrator, Managing Director, Manager, Finance, Store Manager, Procurement, Audit Reviewer |
 | Document status ribbons and linked-document counters | Users already permitted to open the relevant document and destination module |
@@ -35,3 +35,7 @@ New/inactive accounts require `COMPANY_USER_INITIAL_PASSWORD` in the process env
 Only the local company preview is provisioned by this launcher. Hosted account creation still requires an available hosted database.
 
 Validation on 15 December 2026: 25 targeted account/import/workspace regression tests passed. Restarting the source-backed preview reapplied all 17 private roster entries without changing existing passwords. All 234 assignment rows and IDs remained intact.
+
+## HR and employee services
+
+Salome uses the combined HR & Director role in the private roster. Employees can open My HR services for their own requests, leave, attendance, documents, notices and approved payslips. HR personnel records remain private to HR. Payroll reading is allowed to HR, Finance and Director duties; preparation requires HR Manager duties and approval requires a different permitted person who is not a beneficiary of the run.

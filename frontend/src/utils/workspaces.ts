@@ -1,3 +1,4 @@
+import { roleMatches } from "./roles";
 /** The applications and who opens them. Plain data: tests load this file on its own. */
 export type WorkspaceKey = "executive" | "crm" | "erp" | "hr" | "field";
 
@@ -10,11 +11,11 @@ export const applications: Record<WorkspaceKey, { title: string; subtitle: strin
 };
 
 export const isWorkspace = (value: string | undefined): value is WorkspaceKey => Boolean(value && Object.prototype.hasOwnProperty.call(applications, value));
-export const canOpenWorkspace = (role: string | null | undefined, key: WorkspaceKey) => applications[key].roles.includes(role || "");
+export const canOpenWorkspace = (role: string | null | undefined, key: WorkspaceKey) => roleMatches(role, applications[key].roles);
 export const workspacesFor = (role: string | null | undefined) => (Object.keys(applications) as WorkspaceKey[]).filter((key) => canOpenWorkspace(role, key));
 
 const HOME: Record<string, string> = {
-  managing_director: "/executive", contracts: "/crm", regional_manager: "/crm", hr_officer: "/hr", hr_manager: "/hr",
+  hr_director: "/hr", managing_director: "/executive", contracts: "/crm", regional_manager: "/crm", hr_officer: "/hr", hr_manager: "/hr",
   finance: "/erp", store_manager: "/erp", procurement: "/erp", projects: "/erp", hsseq: "/erp", yard: "/erp", user_support: "/erp", audit_reviewer: "/erp",
   admin: "/apps", manager: "/apps",
 };
